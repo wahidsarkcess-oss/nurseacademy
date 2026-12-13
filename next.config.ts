@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   // PGlite (demo database) and postgres.js run as plain Node modules on the server.
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   poweredByHeader: false,
+  experimental: {
+    // Lesson files are uploaded through a server action; the file itself is limited to 10 MB.
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

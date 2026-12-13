@@ -1,6 +1,6 @@
 # NurseAcademy
 
-A nursing education platform for students in Ghana: structured subjects and lessons, a study dashboard, practice exams, an AI tutor, and (in later phases) clinical skills guides, calculators, references, flashcards, an admin content system and offline use.
+A nursing education platform for students in Ghana: structured subjects and lessons, a study dashboard, practice exams, an AI tutor, clinical skills guides, calculators, references, flashcards, progress analytics, an admin content system and (in phase 7) offline use.
 
 > **Sample content.** The subjects, lessons and programme structures shipped with NurseAcademy are **sample material** written to organise and demonstrate the platform. They are **not** an official Ghana Nursing and Midwifery Council (NMC) syllabus, are not approved by any examining body, and practice questions are not official examination papers. Every sample item is labelled in the app. Curriculum mapping is configurable per programme and stays marked *unverified* until an administrator confirms it against an official source.
 
@@ -15,7 +15,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 | 3 | Practice exam simulator and AI tutor | **Done** (the question bank editor comes with the admin system in phase 6) |
 | 4 | Clinical skills centre, nursing calculators, reference library | **Done** (the skills and reference editors come with the admin system in phase 6) |
 | 5 | Flashcards with spaced repetition, notes workspace, progress analytics | **Done** (platform deck editing comes with the admin system in phase 6) |
-| 6 | Admin content system, notifications and announcements | Planned |
+| 6 | Admin content system, educator tools, notifications and announcements | **Done** (study, goal and revision reminders need a scheduled job and come in phase 7) |
 | 7 | Offline mode (PWA), subscriptions demo and payment gateway hooks, security hardening, full documentation | Planned |
 
 ### What Phase 1 includes
@@ -76,7 +76,8 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
    ```sql
    update public.profiles set role = 'admin' where email = 'you@example.com';
    ```
-   After that, administrators change roles from inside the app (admin screens arrive in Phase 6).
+   After that, administrators change roles from inside the app under **Administration > People**.
+8. **Lesson files (optional):** in Storage, create a **private** bucket named `learning-materials` (or set `STORAGE_BUCKET` to your name), and set `SUPABASE_SERVICE_ROLE_KEY` in the server settings only. Without the key, everything works except uploading lesson files, which the editor says is switched off.
 
 ## Practice exams
 
@@ -134,6 +135,21 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
 
 - `/progress` shows the last 7, 30 or 90 days: study time per day and by subject, your streak, lessons completed, practice exam scores over time and by subject, topics below 60% and at 80% or more, flashcard reviews, cards known and due, and your clinical skills self-assessment.
 - Every figure is counted from your own records: the activity log, lesson progress, marked exam answers, flashcard reviews and skill records. When there is nothing to count, the page says so instead of showing made-up numbers. A topic needs at least two marked answers before it is called weak or strong.
+
+## Administration and content studio
+
+Pages check roles on the server, and the database checks them again with Row Level Security, so a hidden button is never the only protection. Every change to content, roles and settings is written to the audit log.
+
+- **Administration** (administrators): `/admin` overview, **People** (search, change roles, deactivate, assign educators to subjects), **Announcements**, and the **Audit log**.
+- **Content studio** (`/studio`, educators and administrators):
+  - **Subjects and lessons:** subjects, modules and lessons with a rich-text editor (headings, lists, tables, links, images), lesson files (PDF, Word, PowerPoint, images; 10 MB each, stored in a private bucket and served only to people allowed to see the lesson), key terms, clinical notes and references.
+  - **Question bank:** single answer, multiple answer, true or false, short answer and scenario questions with explanations.
+  - **Clinical skills:** steps with rationales and a competency checklist. Checklist items keep their ids, so students' ticks survive edits.
+  - **Flashcard collections:** the platform's own decks. Students' personal decks are never shown here.
+  - **Reference tables** (administrators only): every table needs a named source and shows *Not yet reviewed* until a qualified reviewer's date is entered.
+  - **Students:** educators pick one of their subjects and see each enrolled student's lessons, practice exams and skill checklists in that subject only, and can leave a note on a student's skill practice.
+- **Draft, review, published, archived:** educators save drafts and send them for review; only administrators publish or archive. Content that students have used (answered questions, practised skills, studied collections, lessons with progress) can't be deleted; archive it instead, which keeps students' history.
+- **Notifications:** students get a notification when a lesson is published in a subject they're enrolled in, when a practice exam is marked, and when an announcement for their audience is first published. Each kind follows the person's notification preferences. Re-publishing never notifies twice.
 
 ## How data access works
 

@@ -212,6 +212,8 @@ export type LessonDetail = {
     revisionNotes: string;
     references: { title: string; publisher?: string; url?: string }[];
   } | null;
+  /** Files an educator attached to the lesson. Row-level security hides them from students who can't read the lesson. */
+  files: { id: string; title: string; mimeType: string; sizeBytes: number }[];
   activities: { id: string; kind: string; title: string; body: string }[];
   progress: { status: string; progressPct: number; timeSpentSeconds: number } | null;
   bookmarked: boolean;
@@ -268,6 +270,12 @@ export async function loadLesson(sql: Sql, userId: string, subjectSlug: string, 
   );
   const index = siblings.findIndex((x) => x.slug === l.slug);
   const html = b ? sanitizeLessonHtml(b.content_html) : "";
+  const files = b
+    ? await sql.query<{ id: string; title: string; mime_type: string; size_bytes: number }>(
+        "select id, title, mime_type, size_bytes from public.lesson_materials where lesson_id = $1 order by created_at",
+        [l.id],
+      )
+    : [];
 
   return {
     id: l.id,
@@ -294,6 +302,7 @@ export async function loadLesson(sql: Sql, userId: string, subjectSlug: string, 
           references: b.references ?? [],
         }
       : null,
+    files: files.map((f) => ({ id: f.id, title: f.title, mimeType: f.mime_type, sizeBytes: Number(f.size_bytes) })),
     activities,
     progress: progress ? { status: progress.status, progressPct: progress.progress_pct, timeSpentSeconds: progress.time_spent_seconds } : null,
     bookmarked,
