@@ -1,0 +1,84 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { fieldErrorsFrom, type ActionResult } from "@/lib/action-result";
+import { planEditSchema, priceToMinor } from "@/lib/validation/plans";
+import { asCurrentUser, requireRole, requireUser } from "@/server/auth/current-user";
+import { asSystem } from "@/server/db";
+import { env, isDemoMode } from "@/server/env";
+import { paymentProvider } from "@/server/payments/config";
+import { PaymentError } from "@/server/payments/types";
+import { rateLimit } from "@/server/security/rate-limit";
+import { endDemoPlan, startDemoPlan, startPaidCheckout, updatePlan } from "@/server/services/billing";
+
+const TOO_MANY = { ok: false as const, error: "Too many requests in a short time. Please wait a moment." };
+const planChoice = z.enum(["pro", "institution"]);
+
+function refreshPlans() {
+  revalidatePath("/", "layout");
+}
+
+/** Demo mode only: tries a paid plan with sample data. No payment is involved or recorded. */
+export async function startDemoPlanAction(plan: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!isDemoMode()) return { ok: false, error: "Demo plans are only available in demo mode." };
+  const parsed = planChoice.safeParse(plan);
+  if (!parsed.success) return { ok: false, error: "Choose Student Pro or Institution." };
+  if (!(await rateLimit(`plans:${user.id}`, 20, 600))) return TOO_MANY;
+  await asSystem((sql) => startDemoPlan(sql, user.id, parsed.data));
+  refreshPlans();
+  return { ok: true, message: "Demo plan started. Nothing was paid; this only works in demo mode." };
+}
+
+export async function endDemoPlanAction(): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!isDemoMode()) return { ok: false, error: "Demo plans are only available in demo mode." };
+  if (!(await rateLimit(`plans:${user.id}`, 20, 600))) return TOO_MANY;
+  const ended = await asSystem((sql) => endDemoPlan(sql, user.id));
+  refreshPlans();
+  return { ok: true, message: ended ? "Demo plan ended. You're back on the free plan." : "You had no demo plan." };
+}
+
+/** Starts a real checkout with the configured payment provider and returns its page. */
+export async function startCheckoutAction(plan: unknown): Promise<ActionResult<{ redirectUrl: string }>> {
+  const user = await requireUser();
+  const provider = paymentProvider();
+  if (!provider) return { ok: false, error: "Payments are not set up on this site yet." };
+  const parsed = planChoice.safeParse(plan);
+  if (!parsed.success) return { ok: false, error: "That plan can't be bought here." };
+  if (!user.emailVerified) return { ok: false, error: "Please verify your email address before paying." };
+  if (!(await rateLimit(`checkout:${user.id}`, 5, 600))) return TOO_MANY;
+  try {
+    const { redirectUrl } = await startPaidCheckout(asSystem, provider, {
+      userId: user.id,
+      email: user.email,
+      plan: parsed.data,
+      callbackUrl: `${env.siteUrl}/plans/return`,
+    });
+    return { ok: true, data: { redirectUrl } };
+  } catch (err) {
+    if (err instanceof PaymentError) return { ok: false, error: err.message };
+    console.error("checkout failed", err);
+    return { ok: false, error: "The payment page couldn't be opened. Nothing was charged. Please try again later." };
+  }
+}
+
+export async function updatePlanAction(input: unknown): Promise<ActionResult> {
+  const user = await requireRole("admin");
+  if (!(await rateLimit(`admin:${user.id}`, 120, 600))) return TOO_MANY;
+  const parsed = planEditSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error.issues) };
+  }
+  const { plan, name, price, periodDays, entitlements } = parsed.data;
+  try {
+    await asCurrentUser((sql) => updatePlan(sql, plan, { name, priceMinor: priceToMinor(price), periodDays, entitlements }));
+  } catch (err) {
+    if (err instanceof PaymentError) return { ok: false, error: err.message };
+    throw err;
+  }
+  revalidatePath("/admin/plans");
+  revalidatePath("/plans");
+  return { ok: true, message: plan === "free" ? "Plan saved. The free plan always costs nothing." : "Plan saved." };
+}

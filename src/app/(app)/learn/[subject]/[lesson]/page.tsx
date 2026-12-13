@@ -88,8 +88,7 @@ export default async function LessonPage(props: PageProps<"/learn/[subject]/[les
             <h2 className="mt-3 text-lg font-semibold text-navy-900">This lesson is part of Student Pro</h2>
             <p className="mt-2 max-w-md text-sm text-slate-600">{lesson.summary}</p>
             <p className="mt-3 max-w-md text-sm text-slate-500">
-              Free lessons in this subject are open to you now. Plans and payments are not set up yet, so this lesson cannot be
-              unlocked from a free account at the moment.
+              Free lessons in this subject are open to you now. <Link href="/plans" className="font-medium text-teal-700 underline">Compare plans</Link> to see what Student Pro includes.
             </p>
           </CardBody>
         </Card>
