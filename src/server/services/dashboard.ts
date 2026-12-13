@@ -71,7 +71,7 @@ export async function loadDashboard(sql: Sql, userId: string): Promise<Dashboard
 
   const attempts = await sql.query<{ id: string; title: string; percentage: number; submitted_at: string }>(
     `select id, title, percentage, submitted_at::text from public.examination_attempts
-     where user_id = $1 and status = 'submitted' and percentage is not null order by submitted_at desc`,
+     where user_id = $1 and status in ('submitted', 'expired') and percentage is not null order by submitted_at desc`,
     [userId],
   );
   const percentages = attempts.map((a) => Number(a.percentage));

@@ -72,7 +72,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           label="Practice exam average"
           value={data.exams.averagePercentage === null ? "No attempts" : `${data.exams.averagePercentage}%`}
           icon={<ClipboardCheck className="size-5" />}
-          hint={data.exams.attempts ? `${data.exams.attempts} attempts · best ${data.exams.best}%` : "Practice exams arrive in the next update"}
+          hint={data.exams.attempts ? `${data.exams.attempts} attempts · best ${data.exams.best}%` : "Take a sample practice exam to see your scores here"}
         />
       </section>
 
@@ -203,7 +203,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </Card>
 
         <Card>
-          <CardHeader title="Recent practice exam results" />
+          <CardHeader title="Recent practice exam results" action={<Link href="/exams" className="text-sm font-medium text-teal-700 hover:underline">All exams</Link>} />
           <CardBody>
             {data.recentResults.length ? (
               <div className="space-y-4">
@@ -213,14 +213,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 <ul className="space-y-2">
                   {data.recentResults.map((r) => (
                     <li key={r.id} className="flex items-center justify-between text-sm">
-                      <span className="truncate text-slate-700">{r.title}</span>
+                      <Link href={`/exams/attempts/${r.id}`} className="truncate text-slate-700 hover:text-navy-900 hover:underline">{r.title}</Link>
                       <span className="font-semibold text-navy-900">{r.percentage}%</span>
                     </li>
                   ))}
                 </ul>
               </div>
             ) : (
-              <EmptyState title="No practice exams taken yet" description="Your marked practice exams will be listed here." />
+              <EmptyState title="No practice exams taken yet" description="Your marked practice exams will be listed here." action={<LinkButton href="/exams" size="sm">Go to practice exams</LinkButton>} />
             )}
           </CardBody>
         </Card>

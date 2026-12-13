@@ -1,6 +1,6 @@
 # NurseAcademy
 
-A nursing education platform for students in Ghana: structured subjects and lessons, a study dashboard, and (in later phases) practice exams, clinical skills guides, calculators, references, flashcards, an AI tutor, an admin content system and offline use.
+A nursing education platform for students in Ghana: structured subjects and lessons, a study dashboard, practice exams, an AI tutor, and (in later phases) clinical skills guides, calculators, references, flashcards, an admin content system and offline use.
 
 > **Sample content.** The subjects, lessons and programme structures shipped with NurseAcademy are **sample material** written to organise and demonstrate the platform. They are **not** an official Ghana Nursing and Midwifery Council (NMC) syllabus, are not approved by any examining body, and practice questions are not official examination papers. Every sample item is labelled in the app. Curriculum mapping is configurable per programme and stays marked *unverified* until an administrator confirms it against an official source.
 
@@ -12,7 +12,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 | --- | --- | --- |
 | 1 | Project setup, database schema and access rules, sign-in and roles, app layout and design system, student dashboard, demo mode and seed data | **Done** |
 | 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | **Done** (offline download comes in phase 7) |
-| 3 | Practice exam simulator and AI tutor | Planned |
+| 3 | Practice exam simulator and AI tutor | **Done** (the question bank editor comes with the admin system in phase 6) |
 | 4 | Clinical skills centre, nursing calculators, reference library | Planned |
 | 5 | Flashcards with spaced repetition, notes workspace, analytics | Planned |
 | 6 | Admin content system, notifications and announcements | Planned |
@@ -23,7 +23,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 - **Accounts:** register, email verification, sign in, sign out, forgot and reset password, change password, profile editing, notification preferences, deactivated accounts refused.
 - **Roles:** student, educator and administrator. New accounts are always students; only administrators change roles, through an audited database function. Pages check roles on the server and the database enforces Row Level Security on every table, so hiding a button is never the only protection.
 - **Layout:** navy and teal design system, desktop sidebar, mobile bottom navigation and drawer, top bar with notification bell and profile menu, loading skeletons, empty and error states, toasts, confirmation dialogs.
-- **Dashboard:** overall progress, lessons completed, study streak, minutes studied this week (chart), progress by subject (chart), continue learning, recently viewed, recommended next lessons (Pro lessons marked), study plan with add, complete and delete, and practice exam results (empty until Phase 3). Every figure is read from the database; nothing is made up. Educators see their assigned subjects; administrators see platform totals.
+- **Dashboard:** overall progress, lessons completed, study streak, minutes studied this week (chart), progress by subject (chart), continue learning, recently viewed, recommended next lessons (Pro lessons marked), study plan with add, complete and delete, and practice exam results. Every figure is read from the database; nothing is made up. Educators see their assigned subjects; administrators see platform totals.
 - **Notifications:** list, unread filter, mark read, mark all read, delete, plus published announcements.
 - **Security basics:** server-side validation with Zod, rate limiting on sign-in, sign-up and password flows, security headers, safe redirects, no secrets in browser code.
 
@@ -78,7 +78,24 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
    ```
    After that, administrators change roles from inside the app (admin screens arrive in Phase 6).
 
-### How data access works
+## Practice exams
+
+- `/exams` lists the sample practice exams, a custom exam builder (subject, difficulty, number of questions, question types, optional time limit, shuffled options), unfinished exams, your results history, score trend, and the topics you score lowest and highest in. Figures come only from exams you have actually submitted.
+- Question types: single best answer, multiple select, true or false, short answer and clinical scenario.
+- `/exams/attempts/[id]` is the exam player while an attempt is open: answers save as you go, questions can be flagged, a navigator shows what is answered, and a timed exam counts down and is submitted automatically at zero. After submission the same page shows the score, the practice pass mark, time taken, scores by topic, and every question with your answer, the correct answer and the explanation. You can filter to wrong or flagged questions, save a question to your workspace, or send it to the AI tutor.
+- **Answer keys never reach the browser before submission.** Keys live in a staff-only table. Questions are chosen, shuffled, timed and marked inside database functions (`supabase/migrations/20261213000003_practice_exams.sql`); the time limit is enforced there too, so answers sent after time is up are refused. Keys are returned only for submitted attempts.
+- The 125 shipped questions and 6 exams are **practice questions written for NurseAcademy**, labelled as such on every page. They are not official examination papers or past questions. Free-plan students get questions in the free subjects; Student Pro opens the rest.
+
+## AI tutor
+
+- `/tutor` answers study questions in five modes: simple explanation, detailed academic, examination preparation, clinical application and quick revision. Suggestions help start common requests: explain a concept or term, revision summary, practice questions, flashcards, step-by-step calculations, clinical scenarios and checking an answer. Conversations are saved per student and can be deleted.
+- The provider sits behind one interface (`src/server/ai/`). Set `AI_PROVIDER=anthropic` and `AI_API_KEY` (see `.env.example`); the model defaults to `claude-opus-5-5` and can be changed with `AI_MODEL`. The key is read on the server only. Get an API key from the Anthropic Console; usage is billed by Anthropic to the key's owner.
+- With the Anthropic provider on a current model, a request the model declines for policy reasons is retried by the API on a suitable model (server-side refusal fallback). If the whole chain declines, the student sees a plain message and nothing is saved.
+- **Without an AI service** the tutor shows three sample conversations labelled "Sample", and a typed question gets a clear message that it was not sent. A reply is saved only after the AI service has actually answered; failures save nothing.
+- Daily allowance per plan (free 5 answers, Student Pro and Institution 100; staff 100), plus a rate limit. Questions are limited to 2,000 characters.
+- The tutor's instructions keep it to study support: it reminds students to check doses and clinical thresholds against current references and local protocols, and it does not make decisions about real patients. A disclaimer is shown on the page.
+
+## How data access works
 
 All reads and writes go through parameterised SQL. For a signed-in person, each request runs in a transaction that switches to Supabase's `authenticated` role with their user id in `request.jwt.claims`, exactly as Supabase's own API does, so **Row Level Security decides what each person can see and change**. Server code uses owner rights only for system work (seeding, rate limits and, later, verified payments). Answer keys live in a separate staff-only table; lesson bodies are separate from lesson titles so free-plan students see locked Pro lessons without their content.
 
@@ -111,7 +128,8 @@ db/shim/               Supabase stand-in for demo mode and tests only
 src/app/               pages and routes (Next.js App Router)
 src/components/        ui (design system), shell (layout), feature components
 src/server/            env, database drivers, auth, services, server actions, security
-src/content/sample/    labelled sample subjects and lessons
+src/content/sample/    labelled sample subjects, lessons, practice questions and tutor conversations
+src/server/ai/         AI tutor provider interface, Anthropic provider, tutor instructions
 src/lib/               shared validation and pure helpers
 tests/                 unit, database and end-to-end tests
 scripts/               seeding and migration checks
