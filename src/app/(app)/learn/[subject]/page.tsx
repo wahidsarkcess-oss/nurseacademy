@@ -79,8 +79,7 @@ export default async function SubjectPage(props: PageProps<"/learn/[subject]">) 
             </h2>
             {hasLocked && user.plan === "free" ? (
               <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600">
-                Lessons with a lock are part of Student Pro. Free lessons are open to everyone. Plans and payments are not set up
-                yet, so Pro lessons stay locked on a free account for now.
+                Lessons with a lock are part of Student Pro. Free lessons are open to everyone. <Link href="/plans" className="font-medium text-teal-700 underline">Compare plans</Link> to see what Student Pro includes.
               </p>
             ) : null}
             {subject.modules.length === 0 ? (

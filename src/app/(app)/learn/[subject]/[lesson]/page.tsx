@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Clock, FileText, Lock } from "lucide-react";
 import { BookmarkButton } from "@/components/learn/bookmark-button";
+import { SaveLessonOffline } from "@/components/offline/save-offline-button";
 import { LessonReader } from "@/components/learn/lesson-reader";
 import { ReferenceList } from "@/components/learn/reference-list";
 import { Badge, SampleBadge } from "@/components/ui/badge";
@@ -51,7 +52,10 @@ export default async function LessonPage(props: PageProps<"/learn/[subject]/[les
             <span className="text-xs">Version {lesson.version}</span>
           </div>
         </div>
-        <BookmarkButton kind="lesson" refId={lesson.id} bookmarked={lesson.bookmarked} />
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <BookmarkButton kind="lesson" refId={lesson.id} bookmarked={lesson.bookmarked} />
+          {!lesson.locked && lesson.body ? <SaveLessonOffline id={lesson.id} subject={lesson.subject.slug} lesson={lesson.slug} /> : null}
+        </div>
       </div>
     </>
   );
@@ -88,8 +92,7 @@ export default async function LessonPage(props: PageProps<"/learn/[subject]/[les
             <h2 className="mt-3 text-lg font-semibold text-navy-900">This lesson is part of Student Pro</h2>
             <p className="mt-2 max-w-md text-sm text-slate-600">{lesson.summary}</p>
             <p className="mt-3 max-w-md text-sm text-slate-500">
-              Free lessons in this subject are open to you now. Plans and payments are not set up yet, so this lesson cannot be
-              unlocked from a free account at the moment.
+              Free lessons in this subject are open to you now. <Link href="/plans" className="font-medium text-teal-700 underline">Compare plans</Link> to see what Student Pro includes.
             </p>
           </CardBody>
         </Card>

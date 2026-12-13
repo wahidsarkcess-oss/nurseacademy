@@ -171,34 +171,49 @@ export type GradeOutcome = { intervalDays: number; dueAt: string; known: boolean
 /** Longest time one card can add to study time, so a tab left open does not count as hours of study. */
 export const MAX_SECONDS_PER_CARD = 120;
 
-export async function gradeCard(sql: Sql, userId: string, cardId: string, grade: Grade, secondsSpent = 0): Promise<GradeOutcome> {
+/**
+ * Records one answer and schedules the card's next review.
+ * `reviewedAt` is set for answers given offline and sent later: when the
+ * server already holds a newer review of the card, the older one is skipped
+ * (returns null) so a stale device never overwrites newer progress.
+ */
+export async function gradeCard(
+  sql: Sql,
+  userId: string,
+  cardId: string,
+  grade: Grade,
+  secondsSpent = 0,
+  reviewedAt?: Date,
+): Promise<GradeOutcome | null> {
   const [card] = await sql.query<{ id: string; subject_id: string | null }>(
     `select f.id, d.subject_id from public.flashcards f join public.flashcard_decks d on d.id = f.deck_id
      where f.id = $1 and (d.owner_id = $2 or (d.owner_id is null and d.status = 'published'))`,
     [cardId, userId],
   );
   if (!card) throw new FlashcardError("not_found", "That card is not available to you.");
-  const [prev] = await sql.query<{ ease: string; interval_days: number; repetitions: number; lapses: number }>(
-    "select ease::text, interval_days, repetitions, lapses from public.flashcard_reviews where user_id = $1 and flashcard_id = $2",
+  const [prev] = await sql.query<{ ease: string; interval_days: number; repetitions: number; lapses: number; last_reviewed_at: Date | string | null }>(
+    "select ease::text, interval_days, repetitions, lapses, last_reviewed_at from public.flashcard_reviews where user_id = $1 and flashcard_id = $2",
     [userId, cardId],
   );
+  const at = reviewedAt ?? new Date();
+  if (reviewedAt && prev?.last_reviewed_at && new Date(prev.last_reviewed_at).getTime() >= reviewedAt.getTime()) return null;
   const state: CardState = prev
     ? { ease: Number(prev.ease), intervalDays: prev.interval_days, repetitions: prev.repetitions, lapses: prev.lapses }
     : { ease: 2.5, intervalDays: 0, repetitions: 0, lapses: 0 };
-  const next = schedule(state, grade);
+  const next = schedule(state, grade, at);
   await sql.query(
     `insert into public.flashcard_reviews
        (user_id, flashcard_id, ease, interval_days, repetitions, lapses, last_grade, known, due_at, last_reviewed_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, now())
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz)
      on conflict (user_id, flashcard_id) do update set
        ease = excluded.ease, interval_days = excluded.interval_days, repetitions = excluded.repetitions,
        lapses = excluded.lapses, last_grade = excluded.last_grade, known = excluded.known,
        due_at = excluded.due_at, last_reviewed_at = excluded.last_reviewed_at`,
-    [userId, cardId, next.ease, next.intervalDays, next.repetitions, next.lapses, GRADE_QUALITY[grade], next.known, next.dueAt.toISOString()],
+    [userId, cardId, next.ease, next.intervalDays, next.repetitions, next.lapses, GRADE_QUALITY[grade], next.known, next.dueAt.toISOString(), at.toISOString()],
   );
   await sql.query(
-    "insert into public.activity_log (user_id, kind, subject_id, ref_id, seconds) values ($1, 'flashcard_review', $2, $3, $4)",
-    [userId, card.subject_id, cardId, Math.min(Math.max(Math.round(secondsSpent), 0), MAX_SECONDS_PER_CARD)],
+    "insert into public.activity_log (user_id, kind, subject_id, ref_id, seconds, occurred_at) values ($1, 'flashcard_review', $2, $3, $4, $5::timestamptz)",
+    [userId, card.subject_id, cardId, Math.min(Math.max(Math.round(secondsSpent), 0), MAX_SECONDS_PER_CARD), at.toISOString()],
   );
   return { intervalDays: next.intervalDays, dueAt: next.dueAt.toISOString(), known: next.known };
 }

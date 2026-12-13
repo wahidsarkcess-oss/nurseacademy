@@ -1,5 +1,6 @@
 import { KeyRound, Mail, Settings, UserRound } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { NotificationPrefsForm } from "@/components/profile/notification-prefs-form";
 import { PasswordForm } from "@/components/profile/password-form";
 import { ProfileForm } from "@/components/profile/profile-form";
@@ -44,7 +45,7 @@ export default async function ProfilePage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge tone="navy">{roleLabel[user.role]}</Badge>
-            <Badge tone="teal">{planLabel[user.plan]}</Badge>
+            <Link href="/plans" title="Compare plans"><Badge tone="teal">{planLabel[user.plan]}</Badge></Link>
             {user.isDemo ? <Badge tone="amber">Demo account</Badge> : null}
           </div>
         </CardBody>

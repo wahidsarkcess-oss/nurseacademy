@@ -1,6 +1,6 @@
 # NurseAcademy
 
-A nursing education platform for students in Ghana: structured subjects and lessons, a study dashboard, practice exams, an AI tutor, clinical skills guides, calculators, references, flashcards, progress analytics, an admin content system and (in phase 7) offline use.
+A nursing education platform for students in Ghana: structured subjects and lessons, a study dashboard, practice exams, an AI tutor, clinical skills guides, calculators, references, flashcards, progress analytics, an admin content system, plans and payments, daily reminders and offline use.
 
 > **Sample content.** The subjects, lessons and programme structures shipped with NurseAcademy are **sample material** written to organise and demonstrate the platform. They are **not** an official Ghana Nursing and Midwifery Council (NMC) syllabus, are not approved by any examining body, and practice questions are not official examination papers. Every sample item is labelled in the app. Curriculum mapping is configurable per programme and stays marked *unverified* until an administrator confirms it against an official source.
 
@@ -11,12 +11,12 @@ The platform is being built in phases. Only what is listed as done is implemente
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Project setup, database schema and access rules, sign-in and roles, app layout and design system, student dashboard, demo mode and seed data | **Done** |
-| 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | **Done** (offline download comes in phase 7) |
+| 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | **Done** |
 | 3 | Practice exam simulator and AI tutor | **Done** (the question bank editor comes with the admin system in phase 6) |
 | 4 | Clinical skills centre, nursing calculators, reference library | **Done** (the skills and reference editors come with the admin system in phase 6) |
 | 5 | Flashcards with spaced repetition, notes workspace, progress analytics | **Done** (platform deck editing comes with the admin system in phase 6) |
-| 6 | Admin content system, educator tools, notifications and announcements | **Done** (study, goal and revision reminders need a scheduled job and come in phase 7) |
-| 7 | Offline mode (PWA), subscriptions demo and payment gateway hooks, security hardening, full documentation | Planned |
+| 6 | Admin content system, educator tools, notifications and announcements | **Done** |
+| 7 | Offline mode (installable app), plans with demo mode and Paystack checkout, daily reminders, security hardening, full documentation | **Done** (Paystack is built from its documentation and tested with simulated responses, not yet against a live account) |
 
 ### What Phase 1 includes
 
@@ -55,7 +55,7 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
 - `/learn/[subject]/[lesson]` is the lesson reader: table of contents, previous and next lesson, reading progress and study time saved as you read, mark complete, bookmarks, notes, highlights from selected text, and find-in-lesson.
 - `/search` searches subject names, lesson titles and the full text of lessons the reader is allowed to open. Text of locked lessons is never searched for people who cannot open them.
 - Lesson HTML is cleaned with an allow-list (`src/server/content/sanitize.ts`) when it is seeded and again when it is shown, so content cannot run scripts.
-- Free lessons are open to everyone. Other lessons need Student Pro; the database rules decide this, so locked lesson text is never sent to the browser. Plans and payments arrive in phase 7, so until then Pro access exists only for accounts given an active subscription row by an administrator.
+- Free lessons are open to everyone. Other lessons need Student Pro; the database rules decide this, so locked lesson text is never sent to the browser. Student Pro comes from a paid plan (or a demo plan in demo mode); see [Plans and payments](#plans-and-payments).
 - Every subject has at least one sample lesson (33 lessons in all). All are labelled as sample material and are not an official Ghana NMC syllabus.
 
 ## Production setup (Supabase)
@@ -151,9 +151,32 @@ Pages check roles on the server, and the database checks them again with Row Lev
 - **Draft, review, published, archived:** educators save drafts and send them for review; only administrators publish or archive. Content that students have used (answered questions, practised skills, studied collections, lessons with progress) can't be deleted; archive it instead, which keeps students' history.
 - **Notifications:** students get a notification when a lesson is published in a subject they're enrolled in, when a practice exam is marked, and when an announcement for their audience is first published. Each kind follows the person's notification preferences. Re-publishing never notifies twice.
 
+## Offline use
+
+NurseAcademy can be installed from the browser (Add to home screen or Install app) and works without a connection for what has been saved on the device.
+
+- On a lesson or flashcard deck, **Save for offline** keeps a copy on this device. Saved items say *Available offline* with the time they were saved, and **Saved for offline** in the profile menu lists them all.
+- With no connection, the app opens a lighter offline page: read saved lessons, mark them complete, and review saved flashcard decks. A banner shows when you're offline and how many changes are waiting.
+- When the connection returns, the waiting work is sent and checked again on the server. A lesson completed twice counts once; if a card was reviewed later on another device, the newer review wins; work older than 30 days isn't applied.
+- Saved copies are refreshed twice a day while online, removed if you lose access (for example when a Pro plan ends), removed after 30 days without a refresh, and deleted from the device when you sign out or another account signs in.
+- Practice exams, the AI tutor and notes need a connection. Exams aren't saved on the device because that would expose answer keys.
+
+The service worker (`public/sw.js`) only stores the app's own static files and the offline page; it never stores signed-in pages or personal data. It is registered in production builds only.
+
+## Plans and payments
+
+- **Plans page** (`/plans`): Free, Student Pro and Institution, what each includes, your current plan and your payments.
+- **Demo mode:** start or end a demo Student Pro or Institution plan. It is labelled as a demo and nothing is paid.
+- **Production:** with `PAYMENT_PROVIDER=paystack` and keys set, Student Pro can be bought through Paystack. The plan turns on only after the server confirms the payment with Paystack, whether the person returns to the site or Paystack's signed webhook arrives first. Without a provider, the page says payments aren't set up and nothing can be bought. See [docs/deployment.md](docs/deployment.md#4-payments-paystack).
+- **Administration > Plans and payments:** set prices (in cedis), how long a payment lasts and what each plan includes, and see recent payments.
+
+## Reminders
+
+A daily job (`/api/cron/reminders`, protected by `CRON_SECRET`) sends each student at most one of each: study-plan tasks due today, flashcards due for revision, and a nudge when they're under their daily study goal. Each follows the person's notification settings. See [docs/deployment.md](docs/deployment.md#3-daily-reminders).
+
 ## How data access works
 
-All reads and writes go through parameterised SQL. For a signed-in person, each request runs in a transaction that switches to Supabase's `authenticated` role with their user id in `request.jwt.claims`, exactly as Supabase's own API does, so **Row Level Security decides what each person can see and change**. Server code uses owner rights only for system work (seeding, rate limits and, later, verified payments). Answer keys live in a separate staff-only table; lesson bodies are separate from lesson titles so free-plan students see locked Pro lessons without their content.
+All reads and writes go through parameterised SQL. For a signed-in person, each request runs in a transaction that switches to Supabase's `authenticated` role with their user id in `request.jwt.claims`, exactly as Supabase's own API does, so **Row Level Security decides what each person can see and change**. Server code uses owner rights only for system work (seeding, rate limits, reminders and switching on a plan after a payment has been verified). Answer keys live in a separate staff-only table; lesson bodies are separate from lesson titles so free-plan students see locked Pro lessons without their content.
 
 ## Testing
 
@@ -186,14 +209,21 @@ src/components/        ui (design system), shell (layout), feature components
 src/server/            env, database drivers, auth, services, server actions, security
 src/content/sample/    labelled sample subjects, lessons, questions, tutor conversations, skills, reference tables and flashcard decks
 src/server/ai/         AI tutor provider interface, Anthropic provider, tutor instructions
-src/lib/               shared validation and pure helpers, including the nursing calculators and the flashcard scheduler
+src/lib/               shared validation and pure helpers, including the nursing calculators, the flashcard scheduler and the offline store
+src/server/payments/   payment provider interface and Paystack
+public/sw.js           service worker (static files and the offline page only)
+docs/                  deployment, security and launch guides
 tests/                 unit, database and end-to-end tests
 scripts/               seeding and migration checks
 ```
 
-## Deployment
+## Deployment, security and launch
 
-Any Node.js host that runs `next start` works. On Vercel or similar, set the environment variables from `.env.example`, use the Supabase transaction pooler URL for `DATABASE_URL`, and set `NEXT_PUBLIC_SITE_URL` to the live domain. Choosing a host, creating accounts and any spending are the owner's decisions. Fuller deployment, security and launch checklists arrive in Phase 7.
+- [docs/deployment.md](docs/deployment.md): Supabase, hosting, daily reminders, Paystack, backups and recovery, updating.
+- [docs/security.md](docs/security.md): how data is protected, and security checklists for before and after launch.
+- [docs/launch-checklist.md](docs/launch-checklist.md): everything to do before going live, in order.
+
+Choosing a host, creating accounts and any spending are the owner's decisions.
 
 ## Disclaimer
 

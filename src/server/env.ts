@@ -26,6 +26,8 @@ export const env = {
     read("DEMO_SESSION_SECRET") ?? "nurseacademy-demo-only-secret-do-not-use-for-real-data",
   forceDemo: read("NURSEACADEMY_FORCE_DEMO") === "true",
   appTimezone: read("APP_TIMEZONE") ?? "Africa/Accra",
+  // Server only. The scheduler sends it as "Authorization: Bearer <secret>".
+  cronSecret: read("CRON_SECRET"),
 };
 
 export function appMode(): AppMode {

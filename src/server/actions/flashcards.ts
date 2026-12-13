@@ -54,7 +54,7 @@ export async function gradeCardAction(input: unknown): Promise<ActionResult<Grad
   if (!(await rateLimit(`flashcards:grade:${user.id}`, 600, 600))) return { ok: false, error: "You are reviewing very quickly. Take a short break and try again." };
   try {
     const data = await asCurrentUser((sql) => gradeCard(sql, user.id, parsed.data.cardId, parsed.data.grade, parsed.data.seconds ?? 0));
-    return { ok: true, data };
+    return { ok: true, data: data ?? undefined };
   } catch (err) {
     return failure(err, "Your rating could not be saved. Please try again.");
   }

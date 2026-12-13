@@ -10,7 +10,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * checks the person again on the server, and Row Level Security has the
  * final say.
  */
-const PROTECTED = ["/dashboard", "/profile", "/notifications", "/search", "/learn", "/admin", "/educator"];
+const PROTECTED = [
+  "/dashboard", "/profile", "/notifications", "/search", "/learn", "/admin", "/studio", "/exams", "/flashcards",
+  "/tutor", "/skills", "/calculators", "/references", "/notes", "/progress", "/plans",
+];
 const DEMO_COOKIE = "na_demo_session";
 
 function isProductionMode(): boolean {
@@ -56,5 +59,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  matcher: ["/((?!api/payments/|api/cron/|_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
 };
