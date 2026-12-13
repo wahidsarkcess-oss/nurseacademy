@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { htmlToText, sanitizeLessonHtml, tableOfContents } from "@/server/content/sanitize";
+
+describe("lesson HTML sanitiser", () => {
+  it("removes scripts, event handlers and unsafe links", () => {
+    const out = sanitizeLessonHtml(
+      '<p onclick="alert(1)">Hi<script>alert(1)</script></p><a href="javascript:alert(1)">x</a><img src=x onerror=alert(1)><iframe src="https://evil.example"></iframe>',
+    );
+    expect(out).not.toMatch(/script|onclick|onerror|javascript:|<img|<iframe/i);
+    expect(out).toContain("<p>Hi</p>");
+  });
+
+  it("keeps internal links and marks external links safe", () => {
+    const out = sanitizeLessonHtml('<a href="/learn/anatomy" target="_top">in</a> <a href="https://example.org" rel="opener">out</a> <a href="//evil.example">pr</a>');
+    expect(out).toContain('<a href="/learn/anatomy">in</a>');
+    expect(out).toContain('href="https://example.org"');
+    expect(out).toContain('rel="noopener noreferrer"');
+    expect(out).not.toContain("opener\"");
+    expect(out).not.toContain("//evil.example");
+  });
+
+  it("gives headings unique ids and builds a table of contents", () => {
+    const out = sanitizeLessonHtml('<h2>Fluid &amp; electrolytes</h2><h3 id="bad id">Sodium</h3><h2>Fluid &amp; electrolytes</h2>');
+    const toc = tableOfContents(out);
+    expect(toc).toEqual([
+      { level: 2, id: "fluid-electrolytes", title: "Fluid & electrolytes" },
+      { level: 3, id: "sodium", title: "Sodium" },
+      { level: 2, id: "fluid-electrolytes-2", title: "Fluid & electrolytes" },
+    ]);
+  });
+
+  it("produces plain text for search", () => {
+    expect(htmlToText("<p>Blood&nbsp;pressure &amp; pulse</p><ul><li>One</li></ul>")).toBe("Blood pressure & pulse One");
+  });
+});
