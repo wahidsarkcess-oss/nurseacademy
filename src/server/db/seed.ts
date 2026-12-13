@@ -1,4 +1,5 @@
-import { sampleLessons } from "@/content/sample/lessons";
+import { allSampleLessons as sampleLessons } from "@/content/sample";
+import { htmlToText, sanitizeLessonHtml } from "@/server/content/sanitize";
 import { sampleSubjects } from "@/content/sample/subjects";
 import { seedId } from "./ids";
 import type { Sql } from "./types";
@@ -20,9 +21,6 @@ const PROGRAMMES = [
   },
 ];
 
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-}
 
 /**
  * Loads the clearly labelled SAMPLE content: programme structures, 30 subjects,
@@ -95,9 +93,9 @@ export async function seedSampleContent(sql: Sql): Promise<void> {
          clinical_applications, revision_notes, "references", search_text)
        values ($1, $2, $3::text::jsonb, $4::text::jsonb, $5::text::jsonb, $6, $7, $8::text::jsonb, $9) on conflict (lesson_id) do nothing`,
       [
-        lessonId, l.html.trim(), JSON.stringify(l.keyDefinitions), JSON.stringify(l.concepts), JSON.stringify(l.theories),
+        lessonId, sanitizeLessonHtml(l.html.trim()), JSON.stringify(l.keyDefinitions), JSON.stringify(l.concepts), JSON.stringify(l.theories),
         l.clinicalApplications, l.revisionNotes, JSON.stringify(l.references),
-        [l.title, l.summary, stripHtml(l.html), l.revisionNotes].join(" "),
+        [l.title, l.summary, htmlToText(l.html), l.revisionNotes].join(" "),
       ],
     );
     for (const [ai, a] of l.activities.entries()) {

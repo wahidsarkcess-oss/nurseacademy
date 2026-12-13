@@ -48,6 +48,7 @@ body {
 .prose-lesson th { background: var(--color-navy-50); }
 .prose-lesson blockquote { border-left: 4px solid var(--color-teal-400); padding-left: 1rem; color: var(--color-slate-600); margin: 0 0 1rem; }
 .prose-lesson mark { background: #fef08a; border-radius: 2px; }
+.prose-lesson mark[data-find] { background: #99f6e4; }
 
 @media print {
   .no-print { display: none !important; }

@@ -1,9 +1,11 @@
 import { BookOpenCheck, CalendarClock, ClipboardCheck, Flame, GraduationCap, Lock, PlayCircle, Target, Timer, Users } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ExamTrendChart, SubjectProgressChart, WeeklyActivityChart } from "@/components/dashboard/charts";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { StudyTasks } from "@/components/dashboard/study-tasks";
 import { Badge, SampleBadge } from "@/components/ui/badge";
+import { LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, PageHeader, ProgressBar } from "@/components/ui/feedback";
 import { FormAlert } from "@/components/ui/form";
@@ -93,9 +95,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 </div>
                 <ProgressBar value={data.continueLearning.progress} label={`${data.continueLearning.lessonTitle} progress`} />
                 <p className="text-xs text-slate-500">{data.continueLearning.progress}% read · last opened {relative(data.continueLearning.lastViewedAt).toLowerCase()}</p>
+                <LinkButton href={`/learn/${data.continueLearning.subjectSlug}/${data.continueLearning.lessonSlug}`} variant="accent" size="sm">
+                  Continue reading
+                </LinkButton>
               </div>
             ) : (
-              <EmptyState title="Nothing in progress" description="Lessons you start will appear here so you can pick up where you left off." />
+              <EmptyState
+                title="Nothing in progress"
+                description="Lessons you start will appear here so you can pick up where you left off."
+                action={<LinkButton href="/learn" size="sm" variant="secondary">Browse subjects</LinkButton>}
+              />
             )}
           </CardBody>
         </Card>
@@ -112,7 +121,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   {data.enrolledSubjects.map((s) => (
                     <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                       <span className="w-20 shrink-0 font-mono text-xs text-slate-500">{s.code}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{s.title}</span>
+                      <Link href={`/learn/${s.slug}`} className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 hover:text-teal-700 hover:underline">
+                        {s.title}
+                      </Link>
                       {s.isSample ? <SampleBadge /> : null}
                       <span className="text-xs text-slate-500">
                         {s.completedLessons} of {s.totalLessons} lessons
@@ -122,7 +133,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 </ul>
               </>
             ) : (
-              <EmptyState title="You are not enrolled in any subjects yet" description="Subjects you enrol in will show your progress here." />
+              <EmptyState
+                title="You are not enrolled in any subjects yet"
+                description="Subjects you enrol in will show your progress here."
+                action={<LinkButton href="/learn" size="sm" variant="secondary">Open the learning centre</LinkButton>}
+              />
             )}
           </CardBody>
         </Card>
@@ -143,7 +158,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               <ul className="space-y-3">
                 {data.recentlyViewed.map((v) => (
                   <li key={v.lessonId}>
-                    <p className="text-sm font-medium text-slate-800">{v.lessonTitle}</p>
+                    <Link href={`/learn/${v.subjectSlug}/${v.lessonSlug}`} className="text-sm font-medium text-slate-800 hover:text-teal-700 hover:underline">
+                      {v.lessonTitle}
+                    </Link>
                     <p className="text-xs text-slate-500">
                       {v.subjectTitle} · {relative(v.lastViewedAt)} · {v.status === "completed" ? "Completed" : `${v.progress}% read`}
                     </p>
@@ -164,7 +181,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 {data.recommended.map((r) => (
                   <li key={r.lessonId} className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800">{r.lessonTitle}</p>
+                      <Link href={`/learn/${r.subjectSlug}/${r.lessonSlug}`} className="text-sm font-medium text-slate-800 hover:text-teal-700 hover:underline">
+                        {r.lessonTitle}
+                      </Link>
                       <p className="text-xs text-slate-500">
                         {r.subjectTitle} · about {r.estimatedMinutes} min
                       </p>
@@ -241,7 +260,9 @@ function StaffPanel({ staff, user }: { staff: NonNullable<Awaited<ReturnType<typ
               {staff.subjects.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-3 py-2 text-sm">
                   <span className="w-20 font-mono text-xs text-slate-500">{s.code}</span>
-                  <span className="flex-1 font-medium text-slate-800">{s.title}</span>
+                  <Link href={`/learn/${s.slug}`} className="flex-1 font-medium text-slate-800 hover:text-teal-700 hover:underline">
+                    {s.title}
+                  </Link>
                   <span className="text-xs text-slate-500">
                     {s.students} students · {s.lessons} lessons{s.drafts ? ` · ${s.drafts} drafts` : ""}
                   </span>

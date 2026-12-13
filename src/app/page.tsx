@@ -11,7 +11,7 @@ const features = [
   {
     icon: BookOpen,
     title: "30 nursing subjects, organised",
-    text: "Subjects, modules and lessons arranged by programme, level and semester. Sample material is clearly labelled until it is checked against your curriculum.",
+    text: "Subjects, modules and lessons arranged by programme, level and semester, with a lesson reader, bookmarks, notes, highlights and search. Sample material is clearly labelled until it is checked against your curriculum.",
   },
   {
     icon: BarChart3,

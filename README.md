@@ -11,7 +11,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Project setup, database schema and access rules, sign-in and roles, app layout and design system, student dashboard, demo mode and seed data | **Done** |
-| 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | Planned |
+| 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | **Done** (offline download comes in phase 7) |
 | 3 | Practice exam simulator and AI tutor | Planned |
 | 4 | Clinical skills centre, nursing calculators, reference library | Planned |
 | 5 | Flashcards with spaced repetition, notes workspace, analytics | Planned |
@@ -47,6 +47,16 @@ Open http://localhost:3000. With no Supabase settings the app runs in **demo mod
 The sign-in page has one-click buttons for each. These accounts exist only in demo mode. The demo student's dashboard figures come from demo study records and are labelled as such.
 
 Demo mode keeps data in the memory of one server process, so use it on a single server (for example `npm run build && npm start`), not on a serverless host with many instances.
+
+## Learning centre
+
+- `/learn` lists published subjects grouped by programme, level and semester, with filters and the reader's own progress.
+- `/learn/[subject]` shows the overview, objectives, modules and lessons. Students can add or remove a subject from their list and bookmark it.
+- `/learn/[subject]/[lesson]` is the lesson reader: table of contents, previous and next lesson, reading progress and study time saved as you read, mark complete, bookmarks, notes, highlights from selected text, and find-in-lesson.
+- `/search` searches subject names, lesson titles and the full text of lessons the reader is allowed to open. Text of locked lessons is never searched for people who cannot open them.
+- Lesson HTML is cleaned with an allow-list (`src/server/content/sanitize.ts`) when it is seeded and again when it is shown, so content cannot run scripts.
+- Free lessons are open to everyone. Other lessons need Student Pro; the database rules decide this, so locked lesson text is never sent to the browser. Plans and payments arrive in phase 7, so until then Pro access exists only for accounts given an active subscription row by an administrator.
+- Every subject has at least one sample lesson (33 lessons in all). All are labelled as sample material and are not an official Ghana NMC syllabus.
 
 ## Production setup (Supabase)
 

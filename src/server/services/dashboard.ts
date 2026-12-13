@@ -173,7 +173,7 @@ export async function loadDashboard(sql: Sql, userId: string): Promise<Dashboard
 
 export type StaffOverview = {
   role: "educator" | "admin";
-  subjects: { id: string; title: string; code: string; students: number; lessons: number; drafts: number }[];
+  subjects: { id: string; slug: string; title: string; code: string; students: number; lessons: number; drafts: number }[];
   people: { role: string; count: number }[] | null;
   totals: { subjects: number; lessons: number; drafts: number } | null;
 };
@@ -184,8 +184,8 @@ export type StaffOverview = {
  * Access rules decide which rows are visible.
  */
 export async function loadStaffOverview(sql: Sql, userId: string, role: "educator" | "admin"): Promise<StaffOverview> {
-  const subjects = await sql.query<{ id: string; title: string; code: string; students: number; lessons: number; drafts: number }>(
-    `select s.id, s.title, s.code,
+  const subjects = await sql.query<{ id: string; slug: string; title: string; code: string; students: number; lessons: number; drafts: number }>(
+    `select s.id, s.slug, s.title, s.code,
             (select count(*) from public.enrolments e where e.subject_id = s.id)::int as students,
             (select count(*) from public.lessons l where l.subject_id = s.id and l.status = 'published')::int as lessons,
             (select count(*) from public.lessons l where l.subject_id = s.id and l.status in ('draft', 'review'))::int as drafts

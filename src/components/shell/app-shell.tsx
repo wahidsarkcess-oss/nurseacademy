@@ -7,6 +7,7 @@ import { DemoBanner } from "./demo-banner";
 import { MobileDrawer } from "./mobile-drawer";
 import { navFor } from "./nav";
 import { ProfileMenu } from "./profile-menu";
+import { TopSearch } from "./top-search";
 import { BottomNav, SidebarNav } from "./sidebar-nav";
 
 export function AppShell({ user, unread, demo, children }: { user: CurrentUser; unread: number; demo: boolean; children: ReactNode }) {
@@ -30,6 +31,7 @@ export function AppShell({ user, unread, demo, children }: { user: CurrentUser; 
             <div className="lg:hidden">
               <Brand />
             </div>
+            <TopSearch />
             <div className="ml-auto flex items-center gap-2">
               <Link href="/notifications" className="relative rounded-lg p-2 text-navy-900 hover:bg-slate-100" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
                 <Bell className="size-5" aria-hidden />
