@@ -93,9 +93,9 @@ describe("spaced repetition study", () => {
     expect(queue.every((c) => c.isNew)).toBe(true);
 
     const again = await as(driver, STUDENT, (sql) => gradeCard(sql, STUDENT, card(FREE, 1), "again"));
-    expect(again.intervalDays).toBe(0);
+    expect(again!.intervalDays).toBe(0);
     const good = await as(driver, STUDENT, (sql) => gradeCard(sql, STUDENT, card(FREE, 2), "good"));
-    expect(good.intervalDays).toBe(1);
+    expect(good!.intervalDays).toBe(1);
 
     const next = await as(driver, STUDENT, (sql) => studyQueue(sql, STUDENT, deck(FREE)));
     expect(next.map((c) => c.id)).not.toContain(card(FREE, 2));
