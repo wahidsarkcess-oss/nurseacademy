@@ -1,7 +1,7 @@
-import { Bell, BookOpen, Bot, Calculator, ClipboardCheck, HeartPulse, LayoutDashboard, Library, Search, UserRound } from "lucide-react";
+import { Bell, BookOpen, Bot, Calculator, ChartLine, ClipboardCheck, HeartPulse, Layers, LayoutDashboard, Library, NotebookPen, Search, UserRound } from "lucide-react";
 import type { NavIcon as NavIconName } from "./nav";
 
-const icons = { dashboard: LayoutDashboard, bell: Bell, user: UserRound, learn: BookOpen, search: Search, exams: ClipboardCheck, tutor: Bot, skills: HeartPulse, calculators: Calculator, references: Library } satisfies Record<NavIconName, unknown>;
+const icons = { dashboard: LayoutDashboard, bell: Bell, user: UserRound, learn: BookOpen, search: Search, exams: ClipboardCheck, tutor: Bot, skills: HeartPulse, calculators: Calculator, references: Library, flashcards: Layers, notes: NotebookPen, progress: ChartLine } satisfies Record<NavIconName, unknown>;
 
 export function NavIcon({ name, className }: { name: NavIconName; className?: string }) {
   const Icon = icons[name];
