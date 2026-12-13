@@ -1,0 +1,35 @@
+import "server-only";
+
+/**
+ * Server configuration. NurseAcademy runs in one of two modes:
+ * - production: Supabase Auth + Supabase Postgres (all three variables below are set)
+ * - demo: an in-process database with sample accounts, used when any of them is missing
+ *
+ * Secrets are read only on the server and never sent to the browser.
+ */
+export type AppMode = "production" | "demo";
+
+function read(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  return value ? value : undefined;
+}
+
+export const env = {
+  supabaseUrl: read("NEXT_PUBLIC_SUPABASE_URL"),
+  supabaseAnonKey: read("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+  databaseUrl: read("DATABASE_URL"),
+  siteUrl: read("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000",
+  demoSessionSecret:
+    read("DEMO_SESSION_SECRET") ?? "nurseacademy-demo-only-secret-do-not-use-for-real-data",
+  forceDemo: read("NURSEACADEMY_FORCE_DEMO") === "true",
+  appTimezone: read("APP_TIMEZONE") ?? "Africa/Accra",
+};
+
+export function appMode(): AppMode {
+  if (env.forceDemo) return "demo";
+  return env.supabaseUrl && env.supabaseAnonKey && env.databaseUrl ? "production" : "demo";
+}
+
+export function isDemoMode(): boolean {
+  return appMode() === "demo";
+}
