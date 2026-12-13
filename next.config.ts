@@ -1,6 +1,34 @@
 import type { NextConfig } from "next";
 
+// Content Security Policy for production. Next.js needs inline scripts for page data, and the
+// lesson editor sets inline styles; everything else may only come from this site. Supabase and
+// the payment provider are only ever called from the server, so the browser needs no other host.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+const isProduction = process.env.NODE_ENV === "production";
+
 const securityHeaders = [
+  ...(isProduction
+    ? [
+        { key: "Content-Security-Policy", value: contentSecurityPolicy },
+        // Browsers only honour this over HTTPS, so it has no effect on a local http server.
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+      ]
+    : []),
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
