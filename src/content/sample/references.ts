@@ -1,0 +1,468 @@
+/**
+ * SAMPLE reference tables for the NurseAcademy reference library.
+ *
+ * These are general teaching values gathered for the app from widely used
+ * nursing and medical textbooks. They have NOT been checked by a qualified
+ * reviewer or matched to any laboratory, so every table is stored with
+ * reviewed_on = null and shown as "Not yet reviewed". Laboratory ranges
+ * differ between laboratories, methods and patient groups: always use the
+ * range printed on the patient's own result and your local guidance.
+ * Medication entries describe drug classes for learning only and give no doses.
+ */
+
+export type ReferenceEntry = { name: string; value: string; unit?: string; note?: string };
+export type ReferenceCategory = "vital_signs" | "laboratory" | "terminology" | "medication";
+
+export type SampleReference = {
+  slug: string;
+  category: ReferenceCategory;
+  subcategory: string;
+  title: string;
+  summary: string;
+  population: string;
+  source: string;
+  caution: string;
+  isFree: boolean;
+  entries: ReferenceEntry[];
+};
+
+export const REFERENCE_CATEGORY_LABELS: Record<ReferenceCategory, string> = {
+  vital_signs: "Vital signs",
+  laboratory: "Laboratory values",
+  terminology: "Medical terminology",
+  medication: "Medication education",
+};
+
+const TEXTBOOK_SOURCE =
+  "Sample compiled for NurseAcademy from general nursing and medical textbooks. Not checked against a laboratory or by a qualified reviewer.";
+const LAB_CAUTION =
+  "Reference ranges vary between laboratories, methods, ages, sex and pregnancy. Always use the range printed on the patient's own result. These general values are not diagnostic thresholds.";
+const VITALS_CAUTION =
+  "Normal values vary with age, activity, illness and medicines. Compare with the patient's own baseline and use your local early warning score and escalation policy.";
+const MED_CAUTION =
+  "For learning only. This is not prescribing guidance and gives no doses. Check the current national formulary or Standard Treatment Guidelines, the product information and the prescription before giving any medicine.";
+
+export const sampleReferences: SampleReference[] = [
+  // ---------------------------------------------------------------- vital signs
+  {
+    slug: "adult-vital-signs",
+    category: "vital_signs",
+    subcategory: "Adults",
+    title: "Adult vital signs at rest",
+    summary: "General ranges for healthy adults at rest, for comparing with a patient's own baseline.",
+    population: "Healthy adults (18 years and over) at rest",
+    source: TEXTBOOK_SOURCE,
+    caution: VITALS_CAUTION,
+    isFree: true,
+    entries: [
+      { name: "Temperature", value: "36.0 to 37.5", unit: "°C", note: "Varies by route and time of day." },
+      { name: "Pulse (heart rate)", value: "60 to 100", unit: "beats/min", note: "Fit adults can be lower at rest." },
+      { name: "Respiratory rate", value: "12 to 20", unit: "breaths/min" },
+      { name: "Blood pressure", value: "Below 120 systolic and below 80 diastolic is generally considered optimal", unit: "mmHg", note: "Hypertension thresholds depend on the guideline used." },
+      { name: "Oxygen saturation (SpO2)", value: "94 to 98", unit: "%", note: "Some patients at risk of hypercapnia have a prescribed target of 88 to 92%." },
+      { name: "Capillary refill time", value: "2 or less", unit: "seconds" },
+    ],
+  },
+  {
+    slug: "paediatric-vital-signs",
+    category: "vital_signs",
+    subcategory: "Children",
+    title: "Paediatric vital signs by age",
+    summary: "Approximate ranges for awake children at rest. Ranges overlap and differ between sources.",
+    population: "Awake, healthy infants and children at rest",
+    source: TEXTBOOK_SOURCE,
+    caution:
+      "Paediatric ranges differ between sources and charts. Use the paediatric early warning chart your hospital uses, and consider fever, crying and sleep.",
+    isFree: true,
+    entries: [
+      { name: "Newborn (0 to 1 month): heart rate", value: "100 to 180", unit: "beats/min" },
+      { name: "Newborn (0 to 1 month): respiratory rate", value: "30 to 60", unit: "breaths/min" },
+      { name: "Infant (1 to 12 months): heart rate", value: "100 to 160", unit: "beats/min" },
+      { name: "Infant (1 to 12 months): respiratory rate", value: "30 to 50", unit: "breaths/min" },
+      { name: "Toddler (1 to 3 years): heart rate", value: "90 to 150", unit: "beats/min" },
+      { name: "Toddler (1 to 3 years): respiratory rate", value: "24 to 40", unit: "breaths/min" },
+      { name: "Preschool (3 to 5 years): heart rate", value: "80 to 140", unit: "beats/min" },
+      { name: "Preschool (3 to 5 years): respiratory rate", value: "22 to 34", unit: "breaths/min" },
+      { name: "School age (6 to 12 years): heart rate", value: "70 to 120", unit: "beats/min" },
+      { name: "School age (6 to 12 years): respiratory rate", value: "18 to 30", unit: "breaths/min" },
+      { name: "Adolescent (13 to 18 years): heart rate", value: "60 to 100", unit: "beats/min" },
+      { name: "Adolescent (13 to 18 years): respiratory rate", value: "12 to 20", unit: "breaths/min" },
+    ],
+  },
+  {
+    slug: "temperature-by-route",
+    category: "vital_signs",
+    subcategory: "Temperature",
+    title: "Body temperature by measurement route",
+    summary: "How measured temperature differs with the route used.",
+    population: "Adults",
+    source: TEXTBOOK_SOURCE,
+    caution: "Follow the device instructions and use the same route each time where you can, so readings are comparable.",
+    isFree: true,
+    entries: [
+      { name: "Oral", value: "About 35.5 to 37.5", unit: "°C" },
+      { name: "Tympanic (ear)", value: "About 35.8 to 38.0", unit: "°C" },
+      { name: "Axillary (armpit)", value: "Usually about 0.5 lower than oral", unit: "°C" },
+      { name: "Rectal or core", value: "Usually about 0.5 higher than oral", unit: "°C" },
+      { name: "Fever", value: "38.0 or higher is commonly used", unit: "°C", note: "Definitions vary by guideline and age group." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- laboratory
+  {
+    slug: "full-blood-count",
+    category: "laboratory",
+    subcategory: "Haematology",
+    title: "Full blood count (FBC)",
+    summary: "General adult ranges for the common parts of a full blood count.",
+    population: "Adults, not pregnant",
+    source: TEXTBOOK_SOURCE,
+    caution: LAB_CAUTION,
+    isFree: true,
+    entries: [
+      { name: "Haemoglobin (men)", value: "13.0 to 17.0", unit: "g/dL" },
+      { name: "Haemoglobin (women)", value: "12.0 to 15.0", unit: "g/dL", note: "Lower limits differ in pregnancy." },
+      { name: "White cell count", value: "4.0 to 11.0", unit: "× 10⁹/L" },
+      { name: "Platelets", value: "150 to 400", unit: "× 10⁹/L" },
+      { name: "Haematocrit (men)", value: "0.40 to 0.50", unit: "L/L" },
+      { name: "Haematocrit (women)", value: "0.36 to 0.46", unit: "L/L" },
+      { name: "Mean cell volume (MCV)", value: "80 to 100", unit: "fL" },
+      { name: "Neutrophils", value: "2.0 to 7.5", unit: "× 10⁹/L", note: "Some healthy people of African descent have lower counts (benign ethnic neutropenia)." },
+      { name: "Lymphocytes", value: "1.0 to 4.0", unit: "× 10⁹/L" },
+    ],
+  },
+  {
+    slug: "electrolytes",
+    category: "laboratory",
+    subcategory: "Biochemistry",
+    title: "Serum electrolytes",
+    summary: "General adult ranges for the main serum electrolytes.",
+    population: "Adults",
+    source: TEXTBOOK_SOURCE,
+    caution: LAB_CAUTION,
+    isFree: true,
+    entries: [
+      { name: "Sodium", value: "135 to 145", unit: "mmol/L" },
+      { name: "Potassium", value: "3.5 to 5.0", unit: "mmol/L", note: "A haemolysed sample can falsely raise potassium." },
+      { name: "Chloride", value: "98 to 106", unit: "mmol/L" },
+      { name: "Bicarbonate", value: "22 to 29", unit: "mmol/L" },
+      { name: "Calcium (total, adjusted)", value: "2.20 to 2.60", unit: "mmol/L" },
+      { name: "Magnesium", value: "0.70 to 1.00", unit: "mmol/L" },
+      { name: "Phosphate", value: "0.80 to 1.50", unit: "mmol/L" },
+    ],
+  },
+  {
+    slug: "renal-function",
+    category: "laboratory",
+    subcategory: "Biochemistry",
+    title: "Renal function tests",
+    summary: "General adult ranges for urea, creatinine and estimated GFR.",
+    population: "Adults",
+    source: TEXTBOOK_SOURCE,
+    caution: `${LAB_CAUTION} Creatinine depends on muscle mass; eGFR equations are not validated for every group.`,
+    isFree: false,
+    entries: [
+      { name: "Urea", value: "2.5 to 7.8", unit: "mmol/L" },
+      { name: "Creatinine (men)", value: "60 to 110", unit: "µmol/L" },
+      { name: "Creatinine (women)", value: "45 to 90", unit: "µmol/L" },
+      { name: "Estimated GFR", value: "90 or above is generally considered normal", unit: "mL/min/1.73 m²", note: "Interpret with age and other kidney markers." },
+    ],
+  },
+  {
+    slug: "liver-function",
+    category: "laboratory",
+    subcategory: "Biochemistry",
+    title: "Liver function tests",
+    summary: "General adult ranges for common liver blood tests.",
+    population: "Adults",
+    source: TEXTBOOK_SOURCE,
+    caution: LAB_CAUTION,
+    isFree: false,
+    entries: [
+      { name: "Bilirubin (total)", value: "3 to 21", unit: "µmol/L" },
+      { name: "Alanine aminotransferase (ALT)", value: "7 to 56", unit: "U/L" },
+      { name: "Aspartate aminotransferase (AST)", value: "10 to 40", unit: "U/L" },
+      { name: "Alkaline phosphatase (ALP)", value: "30 to 130", unit: "U/L", note: "Higher in growing children and in pregnancy." },
+      { name: "Gamma-glutamyl transferase (GGT)", value: "Under about 60", unit: "U/L" },
+      { name: "Albumin", value: "35 to 50", unit: "g/L" },
+      { name: "Total protein", value: "60 to 80", unit: "g/L" },
+    ],
+  },
+  {
+    slug: "blood-glucose",
+    category: "laboratory",
+    subcategory: "Biochemistry",
+    title: "Blood glucose and HbA1c",
+    summary: "General adult values used in learning about glucose control.",
+    population: "Adults without diabetes, unless stated",
+    source: TEXTBOOK_SOURCE,
+    caution: `${LAB_CAUTION} Diagnosis of diabetes uses specific criteria and repeat testing; follow your national guideline.`,
+    isFree: true,
+    entries: [
+      { name: "Fasting plasma glucose", value: "3.9 to 5.5", unit: "mmol/L" },
+      { name: "Random plasma glucose", value: "Usually under 7.8", unit: "mmol/L" },
+      { name: "Hypoglycaemia (commonly used treatment threshold)", value: "Under 4.0", unit: "mmol/L", note: "Thresholds differ between guidelines and patient groups." },
+      { name: "HbA1c (non-diabetic)", value: "Under 42", unit: "mmol/mol", note: "About 6.0% in older units. Affected by anaemia and some haemoglobin variants such as sickle cell trait." },
+    ],
+  },
+  {
+    slug: "lipid-profile",
+    category: "laboratory",
+    subcategory: "Biochemistry",
+    title: "Lipid profile",
+    summary: "General adult values; targets depend on a person's overall cardiovascular risk.",
+    population: "Adults",
+    source: TEXTBOOK_SOURCE,
+    caution: `${LAB_CAUTION} Treatment targets are set by risk-based guidelines, not by these values alone.`,
+    isFree: false,
+    entries: [
+      { name: "Total cholesterol", value: "Under 5.0", unit: "mmol/L" },
+      { name: "LDL cholesterol", value: "Under 3.0", unit: "mmol/L" },
+      { name: "HDL cholesterol (men)", value: "Above 1.0", unit: "mmol/L" },
+      { name: "HDL cholesterol (women)", value: "Above 1.2", unit: "mmol/L" },
+      { name: "Triglycerides (fasting)", value: "Under 1.7", unit: "mmol/L" },
+    ],
+  },
+  {
+    slug: "coagulation",
+    category: "laboratory",
+    subcategory: "Haematology",
+    title: "Coagulation tests",
+    summary: "General adult ranges for clotting screens.",
+    population: "Adults not taking anticoagulants",
+    source: TEXTBOOK_SOURCE,
+    caution: `${LAB_CAUTION} Target INR for people on warfarin is set by the prescriber for each condition.`,
+    isFree: false,
+    entries: [
+      { name: "Prothrombin time (PT)", value: "11 to 13.5", unit: "seconds" },
+      { name: "International normalised ratio (INR)", value: "0.8 to 1.2", unit: "ratio" },
+      { name: "Activated partial thromboplastin time (APTT)", value: "25 to 35", unit: "seconds" },
+      { name: "Fibrinogen", value: "2.0 to 4.0", unit: "g/L" },
+    ],
+  },
+  {
+    slug: "urinalysis",
+    category: "laboratory",
+    subcategory: "Urine",
+    title: "Urinalysis (dipstick and appearance)",
+    summary: "What a typical result looks like on a urine dipstick and visual check.",
+    population: "Adults",
+    source: TEXTBOOK_SOURCE,
+    caution: "Dipstick results are screening only. Follow the strip's timing instructions and send for laboratory testing when indicated.",
+    isFree: true,
+    entries: [
+      { name: "Colour and clarity", value: "Pale yellow to amber, clear" },
+      { name: "Specific gravity", value: "1.005 to 1.030" },
+      { name: "pH", value: "4.5 to 8.0" },
+      { name: "Protein", value: "Negative or trace" },
+      { name: "Glucose", value: "Negative" },
+      { name: "Ketones", value: "Negative" },
+      { name: "Blood", value: "Negative", note: "Can be positive during menstruation." },
+      { name: "Leucocytes and nitrites", value: "Negative" },
+    ],
+  },
+
+  // ---------------------------------------------------------------- terminology
+  {
+    slug: "medical-prefixes",
+    category: "terminology",
+    subcategory: "Word parts",
+    title: "Common medical prefixes",
+    summary: "Word beginnings that change the meaning of a medical term.",
+    population: "General terminology",
+    source: "Sample compiled for NurseAcademy from standard medical terminology texts.",
+    caution: "",
+    isFree: true,
+    entries: [
+      { name: "a- / an-", value: "Without, absence of (anuria: no urine output)" },
+      { name: "brady-", value: "Slow (bradycardia: slow heart rate)" },
+      { name: "tachy-", value: "Fast (tachypnoea: fast breathing)" },
+      { name: "dys-", value: "Difficult or painful (dysphagia: difficulty swallowing)" },
+      { name: "hyper-", value: "Above or excessive (hyperglycaemia: high blood glucose)" },
+      { name: "hypo-", value: "Below or deficient (hypotension: low blood pressure)" },
+      { name: "peri-", value: "Around (pericardium: around the heart)" },
+      { name: "poly-", value: "Many or much (polyuria: passing large volumes of urine)" },
+      { name: "sub-", value: "Under (subcutaneous: under the skin)" },
+      { name: "intra-", value: "Within (intravenous: within a vein)" },
+    ],
+  },
+  {
+    slug: "medical-suffixes",
+    category: "terminology",
+    subcategory: "Word parts",
+    title: "Common medical suffixes",
+    summary: "Word endings that describe a condition, procedure or state.",
+    population: "General terminology",
+    source: "Sample compiled for NurseAcademy from standard medical terminology texts.",
+    caution: "",
+    isFree: true,
+    entries: [
+      { name: "-itis", value: "Inflammation (appendicitis)" },
+      { name: "-ectomy", value: "Surgical removal (cholecystectomy: removal of the gallbladder)" },
+      { name: "-ostomy", value: "Surgical opening (colostomy)" },
+      { name: "-otomy", value: "Cutting into (tracheotomy)" },
+      { name: "-algia", value: "Pain (neuralgia)" },
+      { name: "-emia / -aemia", value: "Condition of the blood (anaemia)" },
+      { name: "-pnoea / -pnea", value: "Breathing (dyspnoea)" },
+      { name: "-uria", value: "Condition of the urine (haematuria: blood in urine)" },
+      { name: "-plasty", value: "Surgical repair (rhinoplasty)" },
+      { name: "-scopy", value: "Looking inside with an instrument (endoscopy)" },
+    ],
+  },
+  {
+    slug: "clinical-abbreviations",
+    category: "terminology",
+    subcategory: "Abbreviations",
+    title: "Common clinical abbreviations",
+    summary: "Abbreviations you will meet on wards, with ones many hospitals advise against.",
+    population: "General terminology",
+    source: "Sample compiled for NurseAcademy. Your institution's approved abbreviation list takes priority.",
+    caution: "Use only the abbreviations on your institution's approved list. Abbreviations that are easy to misread cause medication errors.",
+    isFree: true,
+    entries: [
+      { name: "BD", value: "Twice a day" },
+      { name: "TDS", value: "Three times a day" },
+      { name: "QDS", value: "Four times a day" },
+      { name: "PRN", value: "When required" },
+      { name: "NBM / NPO", value: "Nil by mouth" },
+      { name: "IV / IM / SC", value: "Intravenous / intramuscular / subcutaneous" },
+      { name: "PO", value: "By mouth" },
+      { name: "SOB", value: "Shortness of breath" },
+      { name: "U (for units)", value: "Avoid: can be misread as 0 or 4. Write 'units' in full.", note: "Often on 'do not use' lists." },
+      { name: "µg", value: "Avoid in handwriting: can be misread as mg. Write 'micrograms' in full.", note: "Often on 'do not use' lists." },
+    ],
+  },
+  {
+    slug: "clinical-terms",
+    category: "terminology",
+    subcategory: "Clinical terms",
+    title: "Everyday clinical terms",
+    summary: "Terms often used in handover and nursing records.",
+    population: "General terminology",
+    source: "Sample compiled for NurseAcademy from standard medical terminology texts.",
+    caution: "",
+    isFree: false,
+    entries: [
+      { name: "Afebrile", value: "Without fever" },
+      { name: "Oedema", value: "Swelling caused by fluid in the tissues" },
+      { name: "Cyanosis", value: "Bluish colour of skin or lips from low oxygen" },
+      { name: "Diaphoresis", value: "Heavy sweating" },
+      { name: "Jaundice", value: "Yellow colour of skin and eyes from raised bilirubin" },
+      { name: "Oliguria", value: "Low urine output" },
+      { name: "Orthopnoea", value: "Breathlessness when lying flat" },
+      { name: "Pallor", value: "Unusual paleness" },
+      { name: "Prophylaxis", value: "Treatment given to prevent disease" },
+      { name: "Syncope", value: "Fainting; a brief loss of consciousness" },
+    ],
+  },
+
+  // ---------------------------------------------------------------- medication
+  {
+    slug: "analgesics-paracetamol-and-nsaids",
+    category: "medication",
+    subcategory: "Analgesics",
+    title: "Paracetamol and NSAIDs",
+    summary: "Non-opioid pain relievers: how they work and what nurses watch for.",
+    population: "General education; not specific to any patient",
+    source: "Sample compiled for NurseAcademy from pharmacology textbooks. Check the national formulary and Standard Treatment Guidelines.",
+    caution: MED_CAUTION,
+    isFree: true,
+    entries: [
+      { name: "Examples", value: "Paracetamol; ibuprofen, diclofenac (NSAIDs)" },
+      { name: "How they work", value: "Paracetamol acts mainly in the central nervous system. NSAIDs block cyclo-oxygenase (COX) enzymes, reducing prostaglandins." },
+      { name: "Used for", value: "Mild to moderate pain and fever; NSAIDs also reduce inflammation." },
+      { name: "Adverse effects", value: "Paracetamol: liver damage in overdose. NSAIDs: stomach irritation and bleeding, kidney injury, worsening asthma in some people." },
+      { name: "Nursing considerations", value: "Check total daily intake from all products, since many combination medicines contain paracetamol. Give NSAIDs with food where advised and watch for gastrointestinal bleeding and reduced urine output." },
+    ],
+  },
+  {
+    slug: "opioid-analgesics",
+    category: "medication",
+    subcategory: "Analgesics",
+    title: "Opioid analgesics",
+    summary: "Strong pain relievers: effects, risks and monitoring.",
+    population: "General education; not specific to any patient",
+    source: "Sample compiled for NurseAcademy from pharmacology textbooks. Check the national formulary and controlled drug policy.",
+    caution: MED_CAUTION,
+    isFree: false,
+    entries: [
+      { name: "Examples", value: "Morphine, pethidine, tramadol, codeine" },
+      { name: "How they work", value: "Bind to opioid receptors in the brain and spinal cord to reduce pain perception." },
+      { name: "Used for", value: "Moderate to severe pain, including after surgery and in palliative care." },
+      { name: "Adverse effects", value: "Respiratory depression, sedation, nausea, constipation, itching, dependence." },
+      { name: "Nursing considerations", value: "Monitor respiratory rate, sedation level and pain score. Know where naloxone is kept and how your policy says to use it. Follow controlled drug storage and recording rules." },
+    ],
+  },
+  {
+    slug: "antibiotics-overview",
+    category: "medication",
+    subcategory: "Anti-infectives",
+    title: "Antibiotics: main groups",
+    summary: "An overview of common antibiotic groups and antimicrobial stewardship.",
+    population: "General education; not specific to any patient",
+    source: "Sample compiled for NurseAcademy from pharmacology textbooks. Check the national Standard Treatment Guidelines.",
+    caution: MED_CAUTION,
+    isFree: false,
+    entries: [
+      { name: "Examples", value: "Penicillins (amoxicillin), cephalosporins (ceftriaxone), macrolides (azithromycin), metronidazole, aminoglycosides (gentamicin)" },
+      { name: "How they work", value: "Kill bacteria or stop them multiplying, for example by damaging the cell wall or blocking protein synthesis." },
+      { name: "Used for", value: "Bacterial infections. They do not work against viruses." },
+      { name: "Adverse effects", value: "Allergic reactions including anaphylaxis, diarrhoea, C. difficile infection; some groups affect hearing or kidneys." },
+      { name: "Nursing considerations", value: "Ask about allergies before every first dose. Give doses on time to keep blood levels steady. Take cultures before the first dose when requested. Support stewardship by prompting review of the need and route." },
+    ],
+  },
+  {
+    slug: "antihypertensives-overview",
+    category: "medication",
+    subcategory: "Cardiovascular",
+    title: "Antihypertensives: main groups",
+    summary: "How common blood pressure medicines work and what to monitor.",
+    population: "General education; not specific to any patient",
+    source: "Sample compiled for NurseAcademy from pharmacology textbooks. Check the national Standard Treatment Guidelines.",
+    caution: MED_CAUTION,
+    isFree: false,
+    entries: [
+      { name: "Examples", value: "Calcium channel blockers (amlodipine, nifedipine), ACE inhibitors (lisinopril), thiazide-like diuretics (hydrochlorothiazide), beta-blockers (atenolol)" },
+      { name: "How they work", value: "Relax blood vessels, reduce fluid volume, or slow the heart, depending on the group." },
+      { name: "Used for", value: "High blood pressure; some groups also for heart failure or angina." },
+      { name: "Adverse effects", value: "Dizziness and low blood pressure, ankle swelling (calcium channel blockers), dry cough (ACE inhibitors), electrolyte changes (diuretics), slow pulse (beta-blockers)." },
+      { name: "Nursing considerations", value: "Check blood pressure and pulse before giving where your policy says to. Advise standing up slowly. Monitor electrolytes and kidney function where indicated." },
+    ],
+  },
+  {
+    slug: "antimalarials-overview",
+    category: "medication",
+    subcategory: "Anti-infectives",
+    title: "Antimalarials",
+    summary: "Common antimalarial groups used in malaria-endemic settings.",
+    population: "General education; not specific to any patient",
+    source: "Sample compiled for NurseAcademy. Check the current Ghana national malaria treatment guidelines and WHO malaria guidelines.",
+    caution: MED_CAUTION,
+    isFree: true,
+    entries: [
+      { name: "Examples", value: "Artemisinin-based combination therapies (such as artemether-lumefantrine, artesunate-amodiaquine); injectable artesunate for severe malaria" },
+      { name: "How they work", value: "Kill malaria parasites in the blood; combinations reduce the risk of resistance." },
+      { name: "Used for", value: "Treatment of confirmed malaria, following national guidelines on testing and drug choice." },
+      { name: "Adverse effects", value: "Nausea, vomiting, dizziness, headache; some medicines have specific cautions in pregnancy." },
+      { name: "Nursing considerations", value: "Confirm with a test where guidelines require it. Give with food or fatty milk where the product advises. Teach the patient to complete the full course and to return if symptoms worsen." },
+    ],
+  },
+  {
+    slug: "insulin-overview",
+    category: "medication",
+    subcategory: "Endocrine",
+    title: "Insulin",
+    summary: "Insulin types and the key safety points for nurses.",
+    population: "General education; not specific to any patient",
+    source: "Sample compiled for NurseAcademy from pharmacology textbooks. Check product information and local diabetes policy.",
+    caution: MED_CAUTION,
+    isFree: false,
+    entries: [
+      { name: "Types", value: "Rapid-acting, short-acting (soluble), intermediate-acting (isophane), long-acting, and premixed" },
+      { name: "How it works", value: "Lets cells take up glucose and lowers blood glucose." },
+      { name: "Used for", value: "Type 1 diabetes, some type 2 diabetes, diabetic emergencies, and some hospital situations." },
+      { name: "Adverse effects", value: "Hypoglycaemia, weight gain, lipohypertrophy at overused injection sites." },
+      { name: "Nursing considerations", value: "Insulin is a high-alert medicine. Write 'units' in full, use an insulin syringe or pen, check blood glucose as prescribed, match doses to meals, rotate sites, and know your hypoglycaemia treatment policy." },
+    ],
+  },
+];

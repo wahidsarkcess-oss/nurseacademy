@@ -159,7 +159,7 @@ describe("search", () => {
   });
 
   it("ignores very short queries and treats wildcards literally", async () => {
-    expect(await as(driver, STUDENT, (sql) => search(sql, "a"))).toEqual({ subjects: [], lessons: [] });
+    expect(await as(driver, STUDENT, (sql) => search(sql, "a"))).toEqual({ subjects: [], lessons: [], skills: [], references: [] });
     const r = await as(driver, STUDENT, (sql) => search(sql, "%%"));
     expect(r.subjects).toHaveLength(0);
   });

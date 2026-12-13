@@ -306,12 +306,14 @@ export async function loadLesson(sql: Sql, userId: string, subjectSlug: string, 
 export type SearchResults = {
   subjects: { slug: string; title: string; summary: string }[];
   lessons: { subjectSlug: string; subjectTitle: string; slug: string; title: string; snippet: string; locked: boolean }[];
+  skills: { slug: string; title: string; category: string; locked: boolean }[];
+  references: { slug: string; title: string; subcategory: string; locked: boolean }[];
 };
 
-/** Searches subjects, lesson titles and the lesson text the person is allowed to read. */
+/** Searches subjects, lesson titles, the lesson text the person is allowed to read, skills and reference tables. */
 export async function search(sql: Sql, query: string): Promise<SearchResults> {
   const q = query.trim().slice(0, 100);
-  if (q.length < 2) return { subjects: [], lessons: [] };
+  if (q.length < 2) return { subjects: [], lessons: [], skills: [], references: [] };
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const subjects = await sql.query<{ slug: string; title: string; summary: string }>(
     `select slug, title, summary from public.subjects
@@ -340,8 +342,22 @@ export async function search(sql: Sql, query: string): Promise<SearchResults> {
      order by rank desc, l.title limit 20`,
     [like, q],
   );
+  const skills = await sql.query<{ slug: string; title: string; category: string; locked: boolean }>(
+    `select slug, title, category, locked from public.skill_catalogue()
+     where title ilike $1 or category ilike $1 or purpose ilike $1 order by title limit 10`,
+    [like],
+  );
+  const references = await sql.query<{ slug: string; title: string; subcategory: string; locked: boolean }>(
+    `select c.slug, c.title, c.subcategory, c.locked from public.reference_catalogue() c
+     left join public.medical_references r on r.id = c.id
+     where c.title ilike $1 or c.subcategory ilike $1 or c.summary ilike $1 or r.entries::text ilike $1
+     order by c.title limit 10`,
+    [like],
+  );
   return {
     subjects,
+    skills,
+    references,
     lessons: lessons.map((l) => ({
       subjectSlug: l.subject_slug,
       subjectTitle: l.subject_title,

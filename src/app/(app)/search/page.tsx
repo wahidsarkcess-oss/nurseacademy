@@ -30,11 +30,13 @@ export default async function SearchPage(props: PageProps<"/search">) {
   const q = (raw ?? "").trim().slice(0, 100);
   await requireUser();
   const results = q.length >= 2 ? await asCurrentUser((sql) => search(sql, q)) : null;
-  const total = results ? results.subjects.length + results.lessons.length : 0;
+  const total = results
+    ? results.subjects.length + results.lessons.length + results.skills.length + results.references.length
+    : 0;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Search" description="Search subject names, lesson titles and the text of lessons you can open." />
+      <PageHeader title="Search" description="Search subjects, lessons you can open, clinical skills and the reference library." />
       <form action="/search" method="get" role="search" className="flex gap-2">
         <label htmlFor="search-q" className="sr-only">
           Search
@@ -86,6 +88,46 @@ export default async function SearchPage(props: PageProps<"/search">) {
                       <p className="mt-1 text-sm text-slate-600 [&_mark]:rounded [&_mark]:bg-amber-100 [&_mark]:px-0.5">
                         <Snippet text={l.snippet} />
                       </p>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          ) : null}
+          {results.skills.length ? (
+            <Card>
+              <CardHeader title="Clinical skills" />
+              <CardBody className="pt-0">
+                <ul className="divide-y divide-slate-100">
+                  {results.skills.map((s) => (
+                    <li key={s.slug} className="py-3">
+                      <div className="flex items-center gap-2">
+                        {s.locked ? <Lock className="size-4 text-slate-400" aria-label="Student Pro skill" /> : null}
+                        <Link href={`/skills/${s.slug}`} className="font-medium text-navy-900 hover:text-teal-700 hover:underline">
+                          {s.title}
+                        </Link>
+                      </div>
+                      <p className="text-xs text-slate-500">{s.category}</p>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          ) : null}
+          {results.references.length ? (
+            <Card>
+              <CardHeader title="Reference library" />
+              <CardBody className="pt-0">
+                <ul className="divide-y divide-slate-100">
+                  {results.references.map((r) => (
+                    <li key={r.slug} className="py-3">
+                      <div className="flex items-center gap-2">
+                        {r.locked ? <Lock className="size-4 text-slate-400" aria-label="Student Pro table" /> : null}
+                        <Link href={`/references/${r.slug}`} className="font-medium text-navy-900 hover:text-teal-700 hover:underline">
+                          {r.title}
+                        </Link>
+                      </div>
+                      <p className="text-xs text-slate-500">{r.subcategory}</p>
                     </li>
                   ))}
                 </ul>

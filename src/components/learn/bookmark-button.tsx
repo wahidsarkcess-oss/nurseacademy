@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { toggleBookmarkAction } from "@/server/actions/learning";
 
-export function BookmarkButton({ kind, refId, bookmarked }: { kind: "lesson" | "subject"; refId: string; bookmarked: boolean }) {
+export function BookmarkButton({ kind, refId, bookmarked }: { kind: "lesson" | "subject" | "skill" | "reference"; refId: string; bookmarked: boolean }) {
   const [on, setOn] = useState(bookmarked);
   const [pending, start] = useTransition();
   const toast = useToast();
