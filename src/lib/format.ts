@@ -29,3 +29,11 @@ export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined) return "Not marked";
   return `${Math.round(value * 10) / 10}%`;
 }
+
+/** A date without the time, such as "13 Dec 2026". Accepts a timestamp or a plain YYYY-MM-DD date. */
+export function formatDate(iso: string, timeZone = "Africa/Accra"): string {
+  const plain = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const date = new Date(plain ? `${iso}T12:00:00Z` : iso);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: plain ? "UTC" : timeZone }).format(date);
+}

@@ -1,6 +1,8 @@
 import { allSampleLessons as sampleLessons } from "@/content/sample";
 import { htmlToText, sanitizeLessonHtml } from "@/server/content/sanitize";
 import { isFreeSampleQuestion, sampleExaminations, sampleQuestions } from "@/content/sample/questions";
+import { sampleReferences } from "@/content/sample/references";
+import { sampleSkills } from "@/content/sample/skills";
 import { sampleSubjects } from "@/content/sample/subjects";
 import { seedId } from "./ids";
 import type { Sql } from "./types";
@@ -109,6 +111,7 @@ export async function seedSampleContent(sql: Sql): Promise<void> {
   }
 
   await seedSampleQuestions(sql);
+  await seedSampleSkillsAndReferences(sql);
 
   await sql.query(
     `insert into public.announcements (id, title, body, audience, status, published_at)
@@ -166,6 +169,51 @@ async function seedSampleQuestions(sql: Sql): Promise<void> {
         seedId(`examination:${e.key}`), e.title, e.description, e.subject ? seedId(`subject:${e.subject}`) : null,
         e.questionCount, e.timeLimitMinutes, e.difficulty, e.passMark, e.isFree,
       ],
+    );
+  }
+}
+
+/** Stable id for a checklist item, so a student's ticks survive re-seeding. */
+export function checklistItemId(index: number): string {
+  return `item-${index + 1}`;
+}
+
+/** Loads the SAMPLE clinical skills guides, their checklists and the SAMPLE reference tables. */
+async function seedSampleSkillsAndReferences(sql: Sql): Promise<void> {
+  const subjectId = seedId("subject:clinical-nursing-skills");
+  for (const s of sampleSkills) {
+    const skillId = seedId(`skill:${s.slug}`);
+    await sql.query(
+      `insert into public.clinical_skills (id, slug, title, category, definition, purpose, indications, contraindications,
+         equipment, preparation, steps, infection_prevention, complications, documentation, evaluation, "references",
+         quiz, subject_id, status, is_free, is_sample)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::jsonb, $12, $13, $14, $15, $16::text::jsonb,
+         $17::text::jsonb, $18, 'published', $19, true)
+       on conflict (id) do nothing`,
+      [
+        skillId, s.slug, s.title, s.category, s.definition, s.purpose, s.indications, s.contraindications,
+        s.equipment, s.preparation, JSON.stringify(s.steps), s.infectionPrevention, s.complications, s.documentation,
+        s.evaluation, JSON.stringify(s.references), JSON.stringify(s.quiz), subjectId, s.isFree,
+      ],
+    );
+    await sql.query(
+      `insert into public.skill_checklists (id, skill_id, title, items) values ($1, $2, 'Competency checklist', $3::text::jsonb)
+       on conflict (id) do nothing`,
+      [
+        seedId(`skill-checklist:${s.slug}`), skillId,
+        JSON.stringify(s.checklist.map((c, i) => ({ id: checklistItemId(i), text: c.text, critical: Boolean(c.critical) }))),
+      ],
+    );
+  }
+
+  for (const r of sampleReferences) {
+    await sql.query(
+      `insert into public.medical_references (id, slug, category, subcategory, title, summary, entries, population, source,
+         source_url, reviewed_on, caution, status, is_free, is_sample)
+       values ($1, $2, $3, $4, $5, $6, $7::text::jsonb, $8, $9, null, null, $10, 'published', $11, true)
+       on conflict (id) do nothing`,
+      [seedId(`reference:${r.slug}`), r.slug, r.category, r.subcategory, r.title, r.summary, JSON.stringify(r.entries),
+        r.population, r.source, r.caution, r.isFree],
     );
   }
 }

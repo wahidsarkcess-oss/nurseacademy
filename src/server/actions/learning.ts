@@ -132,7 +132,7 @@ export async function setEnrolmentAction(subjectId: unknown, enrol: unknown): Pr
 }
 
 const bookmarkSchema = z.object({
-  kind: z.enum(["lesson", "subject"]),
+  kind: z.enum(["lesson", "subject", "skill", "reference"]),
   refId: z.uuid(),
 });
 
@@ -148,6 +148,15 @@ export async function toggleBookmarkAction(input: unknown): Promise<ActionResult
       const [row] = await sql.query<{ title: string; href: string }>(
         `select l.title, '/learn/' || s.slug || '/' || l.slug as href
          from public.lessons l join public.subjects s on s.id = l.subject_id where l.id = $1 and l.status = 'published'`,
+        [refId],
+      );
+      return row ?? null;
+    }
+    if (kind === "skill" || kind === "reference") {
+      const [row] = await sql.query<{ title: string; href: string }>(
+        kind === "skill"
+          ? "select title, '/skills/' || slug as href from public.clinical_skills where id = $1 and status = 'published'"
+          : "select title, '/references/' || slug as href from public.medical_references where id = $1 and status = 'published'",
         [refId],
       );
       return row ?? null;

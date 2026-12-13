@@ -13,7 +13,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 | 1 | Project setup, database schema and access rules, sign-in and roles, app layout and design system, student dashboard, demo mode and seed data | **Done** |
 | 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | **Done** (offline download comes in phase 7) |
 | 3 | Practice exam simulator and AI tutor | **Done** (the question bank editor comes with the admin system in phase 6) |
-| 4 | Clinical skills centre, nursing calculators, reference library | Planned |
+| 4 | Clinical skills centre, nursing calculators, reference library | **Done** (the skills and reference editors come with the admin system in phase 6) |
 | 5 | Flashcards with spaced repetition, notes workspace, analytics | Planned |
 | 6 | Admin content system, notifications and announcements | Planned |
 | 7 | Offline mode (PWA), subscriptions demo and payment gateway hooks, security hardening, full documentation | Planned |
@@ -95,6 +95,27 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
 - Daily allowance per plan (free 5 answers, Student Pro and Institution 100; staff 100), plus a rate limit. Questions are limited to 2,000 characters.
 - The tutor's instructions keep it to study support: it reminds students to check doses and clinical thresholds against current references and local protocols, and it does not make decisions about real patients. A disclaimer is shown on the page.
 
+## Clinical skills centre
+
+- `/skills` lists 15 sample procedure guides, one for each skills category, with search and filters by category and by your own progress. Free guides open for everyone; the rest need Student Pro, and their content is never sent to the browser for free accounts.
+- `/skills/[slug]` shows every section: definition, purpose, indications, contraindications and precautions, equipment, preparation, the numbered steps with their rationale, infection prevention, possible complications, documentation, evaluation and references. Each guide has a competency checklist (critical steps marked), practice mode that walks through the steps one at a time, revision questions with explanations, and a bookmark.
+- Competency is a self-assessment: learning, practising, then self-assessed competent once every checklist item is ticked. Practice runs are counted. Educators can add a note for students in their subjects through a database function; students cannot write that note themselves.
+- Every guide carries a notice that it is educational guidance, not authorisation to perform a procedure: follow your institution's current protocols and practise only under qualified supervision. All guides are labelled sample content and their references say to check the current edition.
+
+## Nursing calculators
+
+- `/calculators` has ten calculators: tablet dose, liquid medication, IV flow rate (mL/hour), drops per minute, infusion duration, weight-based dose (with an optional maximum single dose), unit conversions, fluid balance, BMI and percentage.
+- Every input is validated, impossible values are refused with a message, and nothing divides by zero. Each result shows the formula, the working steps, the answer with its unit and a short explanation.
+- Drop factors are configurable: pick 10, 15, 20 or 60 drops/mL or enter the factor printed on your giving set. Formulas are labelled as standard textbook formulas; institutions may set different rounding or methods.
+- A prominent warning says that every medication calculation must be independently checked before clinical use. The formulas live in `src/lib/calculators/` with their own unit tests.
+
+## Reference library
+
+- `/references` holds 21 searchable tables in four groups: vital signs (adult, paediatric, temperature by route), laboratory values (full blood count, electrolytes, renal and liver function, blood glucose, lipids, coagulation, urinalysis), medical terminology (prefixes, suffixes, abbreviations, clinical terms) and medication education (drug classes, actions, cautions and monitoring, with no doses).
+- Every table shows the population it applies to, the units, its source and the date it was reviewed. The sample tables have **not** been clinically reviewed, so they show "Not yet reviewed" until an administrator records a review. Laboratory tables say that ranges vary by laboratory and patient, and are not diagnostic thresholds. Medication pages are education, not prescribing instructions.
+- Free tables open for everyone; Pro tables show their title and summary only, and their values are left out of search for free accounts.
+- Skills and reference tables also appear in the main search at `/search`.
+
 ## How data access works
 
 All reads and writes go through parameterised SQL. For a signed-in person, each request runs in a transaction that switches to Supabase's `authenticated` role with their user id in `request.jwt.claims`, exactly as Supabase's own API does, so **Row Level Security decides what each person can see and change**. Server code uses owner rights only for system work (seeding, rate limits and, later, verified payments). Answer keys live in a separate staff-only table; lesson bodies are separate from lesson titles so free-plan students see locked Pro lessons without their content.
@@ -109,7 +130,7 @@ npm run build       # production build
 npm run test:e2e    # browser tests (Playwright; run `npx playwright install chromium` once)
 ```
 
-The database tests check the access rules directly: students cannot see each other's records or change their own role, educators see only students in their subjects, drafts stay hidden, answer keys stay with staff, free-plan students cannot read Pro lesson bodies, and so on.
+The database tests check the access rules directly: students cannot see each other's records or change their own role, educators see only students in their subjects, drafts stay hidden, answer keys stay with staff, free-plan students cannot read Pro lesson bodies or Pro skills and reference tables, students cannot write educator notes on their own skill records, and so on.
 
 To run the same database tests on a real PostgreSQL server, point `TEST_DATABASE_URL` at a disposable server (each test file creates its own new database there):
 
@@ -128,9 +149,9 @@ db/shim/               Supabase stand-in for demo mode and tests only
 src/app/               pages and routes (Next.js App Router)
 src/components/        ui (design system), shell (layout), feature components
 src/server/            env, database drivers, auth, services, server actions, security
-src/content/sample/    labelled sample subjects, lessons, practice questions and tutor conversations
+src/content/sample/    labelled sample subjects, lessons, questions, tutor conversations, skills and reference tables
 src/server/ai/         AI tutor provider interface, Anthropic provider, tutor instructions
-src/lib/               shared validation and pure helpers
+src/lib/               shared validation and pure helpers, including the nursing calculators
 tests/                 unit, database and end-to-end tests
 scripts/               seeding and migration checks
 ```

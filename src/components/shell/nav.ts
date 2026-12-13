@@ -5,13 +5,16 @@ import type { AppRole } from "@/server/auth/types";
  * menus leads nowhere. Each phase adds its pages here.
  */
 export type NavItem = { href: string; label: string; icon: NavIcon; roles?: AppRole[]; mobile?: boolean };
-export type NavIcon = "dashboard" | "bell" | "user" | "learn" | "search" | "exams" | "tutor";
+export type NavIcon = "dashboard" | "bell" | "user" | "learn" | "search" | "exams" | "tutor" | "skills" | "calculators" | "references";
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", mobile: true },
   { href: "/learn", label: "Learning centre", icon: "learn", mobile: true },
   { href: "/exams", label: "Practice exams", icon: "exams", mobile: true },
   { href: "/tutor", label: "AI tutor", icon: "tutor" },
+  { href: "/skills", label: "Clinical skills", icon: "skills" },
+  { href: "/calculators", label: "Calculators", icon: "calculators" },
+  { href: "/references", label: "Reference library", icon: "references" },
   { href: "/search", label: "Search", icon: "search" },
   { href: "/notifications", label: "Notifications", icon: "bell", mobile: true },
   { href: "/profile", label: "Profile", icon: "user", mobile: true },
