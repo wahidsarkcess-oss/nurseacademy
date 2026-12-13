@@ -1,6 +1,7 @@
 import { allSampleLessons as sampleLessons } from "@/content/sample";
 import { htmlToText, sanitizeLessonHtml } from "@/server/content/sanitize";
 import { isFreeSampleQuestion, sampleExaminations, sampleQuestions } from "@/content/sample/questions";
+import { sampleDecks } from "@/content/sample/flashcards";
 import { sampleReferences } from "@/content/sample/references";
 import { sampleSkills } from "@/content/sample/skills";
 import { sampleSubjects } from "@/content/sample/subjects";
@@ -112,6 +113,7 @@ export async function seedSampleContent(sql: Sql): Promise<void> {
 
   await seedSampleQuestions(sql);
   await seedSampleSkillsAndReferences(sql);
+  await seedSampleFlashcards(sql);
 
   await sql.query(
     `insert into public.announcements (id, title, body, audience, status, published_at)
@@ -179,6 +181,25 @@ export function checklistItemId(index: number): string {
 }
 
 /** Loads the SAMPLE clinical skills guides, their checklists and the SAMPLE reference tables. */
+async function seedSampleFlashcards(sql: Sql): Promise<void> {
+  for (const deck of sampleDecks) {
+    const deckId = seedId(`deck:${deck.slug}`);
+    await sql.query(
+      `insert into public.flashcard_decks (id, owner_id, subject_id, title, description, status, is_free, is_sample)
+       values ($1, null, $2, $3, $4, 'published', $5, true)
+       on conflict (id) do nothing`,
+      [deckId, seedId(`subject:${deck.subject}`), deck.title, deck.description, deck.isFree],
+    );
+    for (const [i, card] of deck.cards.entries()) {
+      await sql.query(
+        `insert into public.flashcards (id, deck_id, front, back, sort_order) values ($1, $2, $3, $4, $5)
+         on conflict (id) do nothing`,
+        [seedId(`card:${deck.slug}:${i + 1}`), deckId, card.front, card.back, i + 1],
+      );
+    }
+  }
+}
+
 async function seedSampleSkillsAndReferences(sql: Sql): Promise<void> {
   const subjectId = seedId("subject:clinical-nursing-skills");
   for (const s of sampleSkills) {

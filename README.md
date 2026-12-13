@@ -14,7 +14,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 | 2 | Learning centre: 30 subjects, modules, lesson reader, bookmarks, notes, progress, search | **Done** (offline download comes in phase 7) |
 | 3 | Practice exam simulator and AI tutor | **Done** (the question bank editor comes with the admin system in phase 6) |
 | 4 | Clinical skills centre, nursing calculators, reference library | **Done** (the skills and reference editors come with the admin system in phase 6) |
-| 5 | Flashcards with spaced repetition, notes workspace, analytics | Planned |
+| 5 | Flashcards with spaced repetition, notes workspace, progress analytics | **Done** (platform deck editing comes with the admin system in phase 6) |
 | 6 | Admin content system, notifications and announcements | Planned |
 | 7 | Offline mode (PWA), subscriptions demo and payment gateway hooks, security hardening, full documentation | Planned |
 
@@ -116,6 +116,25 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
 - Free tables open for everyone; Pro tables show their title and summary only, and their values are left out of search for free accounts.
 - Skills and reference tables also appear in the main search at `/search`.
 
+## Flashcards
+
+- `/flashcards` lists 10 sample decks (six free, four Pro) and your own decks, with search, a filter for decks with cards due, and your due, known and recent review counts. Pro decks show their title and size only to free accounts; their cards are not sent and cannot be studied or rated.
+- Study sessions use the SM-2 spaced repetition method: rate each card Again, Hard, Good or Easy (keys 1 to 4, Space to show the answer). Cards you miss come back later in the same session. Each card is scheduled from your own rating history; a card counts as known once it is scheduled three weeks or more ahead. Each session takes due cards first, then up to 20 new ones.
+- You can make private decks (up to 100, with up to 500 cards each), add cards one at a time or paste a list (`front | back`, a tab, or `front :: back` on each line), edit and delete cards, and reset your progress on any deck. Nobody else, educators included, can see your own decks or your review history.
+- The time you spend on each card (up to two minutes per card) counts towards your study time.
+
+## Notes and bookmarks
+
+- `/notes` gathers every note you have written: notes and highlights made in lessons, and notes you write on their own. Search titles, text, highlights and lesson names, filter by subject, edit in place and delete. Notes from a lesson link back to it and keep that lesson's subject.
+- If the same note is open in two places, saving an older copy is refused instead of overwriting the newer one.
+- Export downloads your notes (all of them, or the current search) as a Markdown file.
+- Your bookmarked lessons, subjects, skills and references are listed beside your notes, and can be removed there.
+
+## Progress
+
+- `/progress` shows the last 7, 30 or 90 days: study time per day and by subject, your streak, lessons completed, practice exam scores over time and by subject, topics below 60% and at 80% or more, flashcard reviews, cards known and due, and your clinical skills self-assessment.
+- Every figure is counted from your own records: the activity log, lesson progress, marked exam answers, flashcard reviews and skill records. When there is nothing to count, the page says so instead of showing made-up numbers. A topic needs at least two marked answers before it is called weak or strong.
+
 ## How data access works
 
 All reads and writes go through parameterised SQL. For a signed-in person, each request runs in a transaction that switches to Supabase's `authenticated` role with their user id in `request.jwt.claims`, exactly as Supabase's own API does, so **Row Level Security decides what each person can see and change**. Server code uses owner rights only for system work (seeding, rate limits and, later, verified payments). Answer keys live in a separate staff-only table; lesson bodies are separate from lesson titles so free-plan students see locked Pro lessons without their content.
@@ -130,7 +149,7 @@ npm run build       # production build
 npm run test:e2e    # browser tests (Playwright; run `npx playwright install chromium` once)
 ```
 
-The database tests check the access rules directly: students cannot see each other's records or change their own role, educators see only students in their subjects, drafts stay hidden, answer keys stay with staff, free-plan students cannot read Pro lesson bodies or Pro skills and reference tables, students cannot write educator notes on their own skill records, and so on.
+The database tests check the access rules directly: students cannot see each other's records or change their own role, educators see only students in their subjects, drafts stay hidden, answer keys stay with staff, free-plan students cannot read Pro lesson bodies, Pro skills and reference tables or Pro flashcards, students cannot write educator notes on their own skill records, personal decks and notes stay private, and so on.
 
 To run the same database tests on a real PostgreSQL server, point `TEST_DATABASE_URL` at a disposable server (each test file creates its own new database there):
 
@@ -149,9 +168,9 @@ db/shim/               Supabase stand-in for demo mode and tests only
 src/app/               pages and routes (Next.js App Router)
 src/components/        ui (design system), shell (layout), feature components
 src/server/            env, database drivers, auth, services, server actions, security
-src/content/sample/    labelled sample subjects, lessons, questions, tutor conversations, skills and reference tables
+src/content/sample/    labelled sample subjects, lessons, questions, tutor conversations, skills, reference tables and flashcard decks
 src/server/ai/         AI tutor provider interface, Anthropic provider, tutor instructions
-src/lib/               shared validation and pure helpers, including the nursing calculators
+src/lib/               shared validation and pure helpers, including the nursing calculators and the flashcard scheduler
 tests/                 unit, database and end-to-end tests
 scripts/               seeding and migration checks
 ```
