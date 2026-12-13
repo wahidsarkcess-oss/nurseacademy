@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronDown, CreditCard, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, CloudOff, CreditCard, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { signOutAction } from "@/server/actions/auth";
+import { SignOutButton } from "@/components/offline/sign-out-button";
 
 const roleLabel = { student: "Student", educator: "Educator", admin: "Administrator" } as const;
 
@@ -55,11 +55,10 @@ export function ProfileMenu({ name, email, role, plan }: { name: string; email: 
           <Link role="menuitem" href="/plans" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
             <CreditCard className="size-4" aria-hidden /> Plans
           </Link>
-          <form action={signOutAction}>
-            <button role="menuitem" type="submit" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-700 hover:bg-red-50">
-              <LogOut className="size-4" aria-hidden /> Sign out
-            </button>
-          </form>
+          <Link role="menuitem" href="/offline" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            <CloudOff className="size-4" aria-hidden /> Saved for offline
+          </Link>
+          <SignOutButton />
         </div>
       ) : null}
     </div>

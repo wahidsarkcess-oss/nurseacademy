@@ -2,6 +2,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CurrentUser } from "@/server/auth/types";
+import { OfflineProvider, OfflineStatusBar } from "@/components/offline/offline-provider";
 import { Brand } from "./brand";
 import { DemoBanner } from "./demo-banner";
 import { MobileDrawer } from "./mobile-drawer";
@@ -13,8 +14,10 @@ import { BottomNav, SidebarNav } from "./sidebar-nav";
 export function AppShell({ user, unread, demo, children }: { user: CurrentUser; unread: number; demo: boolean; children: ReactNode }) {
   const items = navFor(user.role);
   return (
+    <OfflineProvider userId={user.id}>
     <div className="min-h-screen">
       {demo ? <DemoBanner /> : null}
+      <OfflineStatusBar />
       <div className="flex">
         <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-navy-900 p-4 lg:flex">
           <div className="mb-8 px-2 pt-1">
@@ -49,5 +52,6 @@ export function AppShell({ user, unread, demo, children }: { user: CurrentUser; 
       </div>
       <BottomNav items={items} unread={unread} />
     </div>
+    </OfflineProvider>
   );
 }

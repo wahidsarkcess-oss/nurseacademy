@@ -5,6 +5,7 @@ import { ArrowLeft, GraduationCap, Lock } from "lucide-react";
 import { z } from "zod";
 import { CardPreview } from "@/components/flashcards/card-preview";
 import { AddCardsPanel, DeckSettings, OwnCardList, ResetProgressButton } from "@/components/flashcards/deck-manager";
+import { SaveDeckOffline } from "@/components/offline/save-offline-button";
 import { Badge, SampleBadge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -72,6 +73,7 @@ export default async function DeckPage(props: PageProps<"/flashcards/[deckId]">)
         {d.isOwn ? <Badge tone="navy">My deck · private</Badge> : null}
         {d.isSample ? <SampleBadge /> : null}
         {d.subjectTitle ? <Badge>{d.subjectTitle}</Badge> : null}
+        {d.stats.total > 0 ? <SaveDeckOffline id={d.id} /> : null}
       </div>
       <Card>
         <CardBody className="space-y-3">
