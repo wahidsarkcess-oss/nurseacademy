@@ -4,6 +4,7 @@ export const STUDIO_SECTIONS = [
   { href: "/studio/questions", label: "Question bank" },
   { href: "/studio/skills", label: "Clinical skills" },
   { href: "/studio/decks", label: "Flashcard collections" },
+  { href: "/studio/students", label: "Students" },
   { href: "/studio/references", label: "Reference tables", roles: ["admin"] },
 ] as const satisfies readonly { href: string; label: string; roles?: readonly ("educator" | "admin")[] }[];
 

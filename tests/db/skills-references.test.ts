@@ -169,8 +169,15 @@ describe("competency tracking", () => {
     expect(mine).toMatchObject({ checked_items: ["item-1"], educator_note: "" });
   });
 
-  it("lets an educator note a student they teach, but not other students", async () => {
+  it("lets an educator note a student they teach on a skill in their subjects only", async () => {
     const id = skill(FREE);
+    // The seeded skills belong to a subject the demo educator doesn't manage.
+    await expect(
+      as(driver, EDUCATOR, (sql) => sql.query("select public.set_skill_educator_note($1, $2, 'Outside my subjects')", [STUDENT, id])),
+    ).rejects.toThrow(/skills in your subjects/);
+    await as(driver, ADMIN, (sql) =>
+      sql.query("update public.clinical_skills set subject_id = $1 where id = $2", [seedId("subject:fundamentals-of-nursing"), id]),
+    );
     await as(driver, EDUCATOR, (sql) => sql.query("select public.set_skill_educator_note($1, $2, 'Good technique on the thumbs.')", [STUDENT, id]));
     const seen = await as(driver, EDUCATOR, (sql) =>
       sql.query<{ educator_note: string }>("select educator_note from public.skill_competencies where user_id = $1 and skill_id = $2", [STUDENT, id]),

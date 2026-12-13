@@ -142,3 +142,35 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.content_usage(text, uuid) from public;
 grant execute on function public.content_usage(text, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Educator notes on a student's skill practice: only for a skill in a subject
+-- the caller manages (administrators: any skill), and only for a student the
+-- caller may see. Replaces the Phase 4 version, which checked the student only.
+-- ---------------------------------------------------------------------------
+create or replace function public.set_skill_educator_note(p_student uuid, p_skill uuid, p_note text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_subject uuid;
+begin
+  if auth.uid() is null or not public.is_staff() or not public.can_view_student(p_student) then
+    raise exception 'You cannot leave a note for this student' using errcode = '42501';
+  end if;
+  select subject_id into v_subject from clinical_skills where id = p_skill;
+  if not found then
+    raise exception 'That skill was not found' using errcode = '22023';
+  end if;
+  if not public.is_admin() and (v_subject is null or not public.can_manage_subject(v_subject)) then
+    raise exception 'You can only leave notes on skills in your subjects' using errcode = '42501';
+  end if;
+  if char_length(coalesce(p_note, '')) > 2000 then
+    raise exception 'The note is too long' using errcode = '22001';
+  end if;
+  insert into skill_competencies (user_id, skill_id, educator_note, updated_at)
+  values (p_student, p_skill, coalesce(p_note, ''), now())
+  on conflict (user_id, skill_id) do update set educator_note = excluded.educator_note, updated_at = now();
+end;
+$$;
+revoke execute on function public.set_skill_educator_note(uuid, uuid, text) from public, anon;
+grant execute on function public.set_skill_educator_note(uuid, uuid, text) to authenticated;
