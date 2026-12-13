@@ -8,7 +8,7 @@ import { ENTITLEMENT_FLAGS, ENTITLEMENT_LABELS, PLAN_SUMMARIES, formatMoney, typ
 import { formatDate } from "@/lib/format";
 import { asCurrentUser, requireUser } from "@/server/auth/current-user";
 import { isDemoMode } from "@/server/env";
-import { paymentProvider } from "@/server/payments/config";
+import { manualPaymentInstructions, paymentProvider } from "@/server/payments/config";
 import { billingSummary, loadPlans } from "@/server/services/billing";
 
 export const metadata: Metadata = { title: "Plans" };
@@ -33,6 +33,7 @@ export default async function PlansPage() {
   const provider = paymentProvider();
   const [plans, summary] = await asCurrentUser(async (sql) => [await loadPlans(sql), await billingSummary(sql, user.id)] as const);
   const demoSub = summary.subscriptions.find((s) => s.status === "demo");
+  const manualNote = demo || provider ? null : manualPaymentInstructions();
 
   return (
     <div className="space-y-6">
@@ -92,7 +93,7 @@ export default async function PlansPage() {
                     </span>
                   </li>
                 </ul>
-                <PlanAction plan={plan} current={current} demo={demo} providerLabel={provider?.label ?? null} />
+                <PlanAction plan={plan} current={current} demo={demo} providerLabel={provider?.label ?? null} manualNote={manualNote} />
               </CardBody>
             </Card>
           );
@@ -121,7 +122,19 @@ export default async function PlansPage() {
   );
 }
 
-function PlanAction({ plan, current, demo, providerLabel }: { plan: PlanInfo; current: boolean; demo: boolean; providerLabel: string | null }) {
+function PlanAction({
+  plan,
+  current,
+  demo,
+  providerLabel,
+  manualNote,
+}: {
+  plan: PlanInfo;
+  current: boolean;
+  demo: boolean;
+  providerLabel: string | null;
+  manualNote: string | null;
+}) {
   if (plan.plan === "free") return null;
   if (demo) {
     if (current) return <p className="text-sm text-slate-600">You&apos;re trying this plan in demo mode.</p>;
@@ -130,7 +143,18 @@ function PlanAction({ plan, current, demo, providerLabel }: { plan: PlanInfo; cu
   if (plan.plan === "institution") {
     return <p className="text-sm text-slate-600">Institution plans are arranged directly with the NurseAcademy team, not bought here.</p>;
   }
-  if (!providerLabel) return <p className="text-sm text-slate-600">Payments are not set up on this site yet, so this plan can&apos;t be bought at the moment.</p>;
+  if (!providerLabel) {
+    if (manualNote) {
+      return (
+        <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+          <p className="font-medium text-navy-900">{current ? "How to add more time" : `How to get ${plan.name}`}</p>
+          <p className="whitespace-pre-line">{manualNote}</p>
+          <p className="text-xs text-slate-500">An administrator turns the plan on after checking your payment.</p>
+        </div>
+      );
+    }
+    return <p className="text-sm text-slate-600">Payments are not set up on this site yet, so this plan can&apos;t be bought at the moment.</p>;
+  }
   if (plan.priceMinor <= 0) return <p className="text-sm text-slate-600">An administrator hasn&apos;t set a price for this plan yet.</p>;
   return <CheckoutButton plan="pro" label={current ? `Add ${plan.periodDays} more days` : `Get ${plan.name}`} providerLabel={providerLabel} />;
 }

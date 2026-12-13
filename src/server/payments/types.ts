@@ -35,7 +35,7 @@ export interface PaymentProvider {
 
 export class PaymentError extends Error {
   constructor(
-    public code: "not_configured" | "provider" | "invalid" | "not_found",
+    public code: "not_configured" | "provider" | "invalid" | "not_found" | "forbidden",
     message: string,
   ) {
     super(message);

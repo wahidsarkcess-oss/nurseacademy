@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ManualGrantForm, ManualGrantList } from "@/components/admin/manual-grants";
 import { PlanEditor } from "@/components/admin/plan-editor";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { asCurrentUser, requireRole } from "@/server/auth/current-user";
 import { isDemoMode } from "@/server/env";
 import { paymentProvider } from "@/server/payments/config";
-import { listPaymentsForAdmin, loadPlans } from "@/server/services/billing";
+import { listManualGrants, listPaymentsForAdmin, loadPlans } from "@/server/services/billing";
 
 export const metadata: Metadata = { title: "Plans and payments" };
 
@@ -16,7 +17,11 @@ const TONE: Record<string, "green" | "amber" | "red" | "slate"> = { verified: "g
 
 export default async function AdminPlansPage() {
   await requireRole("admin");
-  const [plans, payments] = await asCurrentUser(async (sql) => [await loadPlans(sql), await listPaymentsForAdmin(sql)] as const);
+  const [plans, payments, grants] = await asCurrentUser(
+    async (sql) => [await loadPlans(sql), await listPaymentsForAdmin(sql), await listManualGrants(sql)] as const,
+  );
+  const planName = (id: string) => plans.find((x) => x.plan === id)?.name ?? id;
+  const pro = plans.find((x) => x.plan === "pro");
   const provider = paymentProvider();
   return (
     <>
@@ -47,6 +52,19 @@ export default async function AdminPlansPage() {
             </CardBody>
           </Card>
         ))}
+        <Card>
+          <CardHeader
+            title="Give a plan by hand"
+            description="For people who paid you another way, such as mobile money, while online payments are not set up. Check that the money arrived first."
+          />
+          <CardBody className="space-y-6">
+            <ManualGrantForm proName={planName("pro")} institutionName={planName("institution")} proDays={pro?.periodDays ?? 30} />
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-navy-900">Running plans given by hand</h3>
+              <ManualGrantList grants={grants.map((g) => ({ id: g.id, email: g.email, planName: planName(g.plan), endsAt: g.endsAt, grantedAt: g.grantedAt, note: g.note }))} />
+            </div>
+          </CardBody>
+        </Card>
         <Card>
           <CardHeader title="Recent payments" description="The latest 100. Paid means the payment provider confirmed it." />
           <CardBody>
