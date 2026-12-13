@@ -40,4 +40,21 @@ describe("lesson HTML sanitiser", () => {
     );
     expect(out).toBe(`<p><img src="${own}" alt="Drug chart" /></p>`);
   });
+
+  it("keeps what the lesson editor produces", () => {
+    // The shapes the TipTap editor writes: tables with a column group and
+    // paragraphs in cells, links with rel and target, an image block.
+    const editorHtml =
+      '<h2>Doses</h2><table style="min-width: 75px"><colgroup><col style="min-width: 25px"></colgroup><tbody>' +
+      '<tr><th colspan="1" rowspan="1"><p>Drug</p></th></tr><tr><td colspan="1" rowspan="1"><p>Paracetamol</p></td></tr></tbody></table>' +
+      '<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://www.who.int">WHO</a> <u>note</u></p><hr>';
+    const out = sanitizeLessonHtml(editorHtml);
+    expect(out).toContain('<th colspan="1" rowspan="1"><p>Drug</p></th>');
+    expect(out).toContain("<td colspan=\"1\" rowspan=\"1\"><p>Paracetamol</p></td>");
+    expect(out).toContain('href="https://www.who.int"');
+    expect(out).toContain("<u>note</u>");
+    expect(out).toContain("<hr />");
+    expect(out).not.toContain("style=");
+    expect(out).not.toContain("colgroup");
+  });
 });

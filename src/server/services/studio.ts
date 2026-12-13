@@ -402,8 +402,8 @@ export async function notifyNewLesson(sql: Sql, lessonId: string): Promise<numbe
   const rows = await sql.query<{ n: number }>(
     `with l as (
        select l.id, l.title, l.slug, s.id as subject_id, s.slug as subject_slug, s.title as subject_title
-       from public.lessons l join public.subjects s on s.id = l.subject_id
-       where l.id = $1 and l.status = 'published' and s.status = 'published'
+       from public.lessons l join public.subjects s on s.id = l.subject_id join public.modules m on m.id = l.module_id
+       where l.id = $1 and l.status = 'published' and s.status = 'published' and m.status = 'published'
      ), ins as (
        insert into public.notifications (user_id, kind, title, body, link)
        select e.user_id, 'new_lessons', 'New lesson: ' || left(l.title, 180), 'Added to ' || l.subject_title || '.',

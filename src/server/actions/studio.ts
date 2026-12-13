@@ -278,7 +278,7 @@ export async function setLessonStatusAction(input: unknown): Promise<ActionResul
     const message = res.firstPublish
       ? notified > 0
         ? `Published. ${notified === 1 ? "1 enrolled student was" : `${notified} enrolled students were`} notified.`
-        : "Published. Students will see it once its module and subject are published too."
+        : "Published. No one was notified, because no students are enrolled or the subject or module isn't published yet."
       : "Status updated.";
     return { ok: true, message, data: { notified } };
   } catch (err) {
