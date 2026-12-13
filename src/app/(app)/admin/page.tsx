@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GraduationCap, ShieldCheck, UserRound, UserX } from "lucide-react";
+import { STUDIO_SECTIONS } from "@/components/studio/sections";
 import { ADMIN_SECTIONS } from "@/components/admin/sections";
 import { AuditTable } from "@/components/admin/audit-table";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Administration" };
 
 export default async function AdminOverviewPage() {
   const o = await asCurrentUser((sql) => loadAdminOverview(sql));
-  const linked = new Set<string>(ADMIN_SECTIONS.map((s) => s.href));
+  const linked = new Set<string>([...ADMIN_SECTIONS, ...STUDIO_SECTIONS].map((s) => s.href));
   return (
     <>
       <PageHeader title="Administration" description="People, content and the record of changes. Every change made here is checked again by the database and written to the audit log." />

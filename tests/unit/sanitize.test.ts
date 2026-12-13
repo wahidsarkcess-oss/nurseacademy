@@ -32,4 +32,12 @@ describe("lesson HTML sanitiser", () => {
   it("produces plain text for search", () => {
     expect(htmlToText("<p>Blood&nbsp;pressure &amp; pulse</p><ul><li>One</li></ul>")).toBe("Blood pressure & pulse One");
   });
+
+  it("keeps pictures from the platform's own file store only", () => {
+    const own = "/materials/0b5a3d4e-1c2f-4a6b-8d9e-0f1a2b3c4d5e";
+    const out = sanitizeLessonHtml(
+      `<p><img src="${own}" alt="Drug chart" onerror="x()"><img src="https://tracker.example/p.gif"><img src="javascript:alert(1)"><img src="/materials/../api"></p>`,
+    );
+    expect(out).toBe(`<p><img src="${own}" alt="Drug chart" /></p>`);
+  });
 });

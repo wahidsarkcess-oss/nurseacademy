@@ -185,12 +185,12 @@ export type AdminOverview = {
 };
 
 const CONTENT_TABLES: { table: string; label: string; href: string; where?: string }[] = [
-  { table: "subjects", label: "Subjects", href: "/admin/subjects" },
-  { table: "lessons", label: "Lessons", href: "/admin/subjects" },
-  { table: "questions", label: "Exam questions", href: "/admin/questions" },
-  { table: "clinical_skills", label: "Clinical skills", href: "/admin/skills" },
-  { table: "medical_references", label: "Reference tables", href: "/admin/references" },
-  { table: "flashcard_decks", label: "Platform flashcard decks", href: "/admin/decks", where: "owner_id is null" },
+  { table: "subjects", label: "Subjects", href: "/studio" },
+  { table: "lessons", label: "Lessons", href: "/studio" },
+  { table: "questions", label: "Exam questions", href: "/studio/questions" },
+  { table: "clinical_skills", label: "Clinical skills", href: "/studio/skills" },
+  { table: "medical_references", label: "Reference tables", href: "/studio/references" },
+  { table: "flashcard_decks", label: "Platform flashcard decks", href: "/studio/decks", where: "owner_id is null" },
   { table: "announcements", label: "Announcements", href: "/admin/announcements" },
 ];
 

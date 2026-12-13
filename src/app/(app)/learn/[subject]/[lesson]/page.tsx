@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight, Clock, Lock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, FileText, Lock } from "lucide-react";
 import { BookmarkButton } from "@/components/learn/bookmark-button";
 import { LessonReader } from "@/components/learn/lesson-reader";
 import { ReferenceList } from "@/components/learn/reference-list";
 import { Badge, SampleBadge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
+import { MATERIAL_TYPES, type MaterialMime } from "@/lib/files/detect";
 import { Card, CardBody } from "@/components/ui/card";
 import { asCurrentUser, requireUser } from "@/server/auth/current-user";
 import { loadLesson } from "@/server/services/learning";
@@ -194,6 +195,26 @@ export default async function LessonPage(props: PageProps<"/learn/[subject]/[les
                 <p className="whitespace-pre-line rounded-xl border border-navy-100 bg-navy-50 p-4 text-sm text-navy-950">
                   {lesson.body.revisionNotes}
                 </p>
+              </section>
+            ) : null}
+            {lesson.files.length ? (
+              <section aria-labelledby="files" className="space-y-2">
+                <h2 id="files" className="text-lg font-semibold text-navy-900">
+                  Lesson files
+                </h2>
+                <ul className="space-y-1 text-sm">
+                  {lesson.files.map((f) => (
+                    <li key={f.id}>
+                      <a href={`/materials/${f.id}`} target="_blank" rel="noopener" className="inline-flex items-center gap-2 text-teal-700 underline-offset-2 hover:underline">
+                        <FileText className="size-4" aria-hidden />
+                        {f.title}
+                      </a>
+                      <span className="ml-2 text-xs text-slate-500">
+                        {MATERIAL_TYPES[f.mimeType as MaterialMime]?.label ?? "File"}, {f.sizeBytes >= 1048576 ? `${(f.sizeBytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(f.sizeBytes / 1024))} KB`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </section>
             ) : null}
             {lesson.body.references.length ? (

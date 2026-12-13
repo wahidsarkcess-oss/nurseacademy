@@ -5,11 +5,13 @@ import sanitizeHtml from "sanitize-html";
  * content written in the admin editor cannot run scripts or load outside
  * resources. Only formatting a lesson needs is kept.
  */
+const LESSON_IMAGE_SRC = /^\/materials\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export function sanitizeLessonHtml(html: string): string {
   return addHeadingIds(sanitizeHtml(html, {
     allowedTags: [
       "h2", "h3", "h4", "p", "br", "hr", "ul", "ol", "li", "strong", "em", "b", "i", "u", "sub", "sup", "code",
-      "blockquote", "table", "thead", "tbody", "tr", "th", "td", "caption", "a", "dl", "dt", "dd", "mark",
+      "blockquote", "table", "thead", "tbody", "tr", "th", "td", "caption", "a", "dl", "dt", "dd", "mark", "img",
     ],
     allowedAttributes: {
       h2: ["id"],
@@ -19,7 +21,10 @@ export function sanitizeLessonHtml(html: string): string {
       th: ["colspan", "rowspan", "scope"],
       td: ["colspan", "rowspan"],
       ol: ["start"],
+      img: ["src", "alt"],
     },
+    // Pictures may only come from this lesson platform's own file store, never another website.
+    exclusiveFilter: (frame) => frame.tag === "img" && !LESSON_IMAGE_SRC.test(frame.attribs.src ?? ""),
     allowedSchemes: ["https"],
     allowedSchemesAppliedToAttributes: ["href"],
     allowProtocolRelative: false,

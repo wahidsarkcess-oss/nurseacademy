@@ -18,6 +18,9 @@ export const env = {
   supabaseUrl: read("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseAnonKey: read("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   databaseUrl: read("DATABASE_URL"),
+  // Server only. Used for private file storage (lesson materials), never sent to the browser.
+  supabaseServiceRoleKey: read("SUPABASE_SERVICE_ROLE_KEY"),
+  storageBucket: read("STORAGE_BUCKET") ?? "learning-materials",
   siteUrl: read("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000",
   demoSessionSecret:
     read("DEMO_SESSION_SECRET") ?? "nurseacademy-demo-only-secret-do-not-use-for-real-data",
