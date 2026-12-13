@@ -74,3 +74,19 @@ describe("educator view of students", () => {
     expect(row!.checklistItems).toBe(items.length);
   });
 });
+
+describe("educator notes and skill deletion", () => {
+  it("doesn't count a note alone as practice, so an unused skill can still be deleted", async () => {
+    const { saveSkill, deleteSkill, loadSkillForEdit } = await import("@/server/services/library");
+    const { skillSchema } = await import("@/lib/validation/studio");
+    const id = await run(EDUCATOR, (sql) =>
+      saveSkill(sql, null, skillSchema.parse({ title: "Noted only", slug: "noted-only", category: "Test", subjectId: FUNDAMENTALS }), false),
+    );
+    await run(ADMIN, (sql) => sql.query("update public.clinical_skills set status = 'published' where id = $1", [id]));
+    await run(EDUCATOR, (sql) => setSkillNote(sql, STUDENT, id, "Try this one next week."));
+    const view = await run(EDUCATOR, (sql) => loadStudentInSubject(sql, FUNDAMENTALS, STUDENT));
+    expect(view!.skills.find((k) => k.id === id)).toMatchObject({ status: null, note: "Try this one next week." });
+    expect((await run(EDUCATOR, (sql) => loadSkillForEdit(sql, id)))?.usedBy).toBe(0);
+    await run(EDUCATOR, (sql) => deleteSkill(sql, id));
+  });
+});

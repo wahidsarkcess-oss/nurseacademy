@@ -2,5 +2,6 @@
 export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/users", label: "People" },
+  { href: "/admin/announcements", label: "Announcements" },
   { href: "/admin/audit", label: "Audit log" },
 ] as const;

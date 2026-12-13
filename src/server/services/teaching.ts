@@ -119,7 +119,9 @@ export async function loadStudentInSubject(sql: Sql, subjectId: string, studentI
     })),
     exams: exams.map((e) => ({ id: e.id, title: e.title, submittedAt: e.submitted_at, percentage: e.percentage === null ? null : Number(e.percentage), passMark: e.pass_mark })),
     skills: skills.map((k) => ({
-      id: k.id, title: k.title, checklistItems: k.items, checked: k.checked ?? 0, practiceCount: k.practice_count ?? 0, status: k.status, note: k.note ?? "",
+      id: k.id, title: k.title, checklistItems: k.items, checked: k.checked ?? 0, practiceCount: k.practice_count ?? 0, note: k.note ?? "",
+      // A row made only by an educator's note isn't the student starting the skill.
+      status: k.status === "learning" && !k.practice_count && !k.checked ? null : k.status,
     })),
   };
 }

@@ -86,8 +86,8 @@ export async function saveSkill(sql: Sql, skillId: string | null, input: SkillIn
   if (id) {
     const res = await sql.query<{ id: string }>(
       `update public.clinical_skills set slug = $2, title = $3, category = $4, subject_id = $5, definition = $6, purpose = $7,
-              indications = $8, contraindications = $9, equipment = $10, preparation = $11, steps = $12::jsonb,
-              infection_prevention = $13, complications = $14, documentation = $15, evaluation = $16, "references" = $17::jsonb,
+              indications = $8, contraindications = $9, equipment = $10, preparation = $11, steps = $12::text::jsonb,
+              infection_prevention = $13, complications = $14, documentation = $15, evaluation = $16, "references" = $17::text::jsonb,
               is_free = case when $18 then $19 else is_free end
        where id = $1 returning id`,
       [id, ...values, canSetFree, input.isFree],
@@ -97,17 +97,17 @@ export async function saveSkill(sql: Sql, skillId: string | null, input: SkillIn
     const [row] = await sql.query<{ id: string }>(
       `insert into public.clinical_skills (slug, title, category, subject_id, definition, purpose, indications, contraindications,
               equipment, preparation, steps, infection_prevention, complications, documentation, evaluation, "references", is_free, status)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16::jsonb, $17, 'draft') returning id`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::jsonb, $12, $13, $14, $15, $16::text::jsonb, $17, 'draft') returning id`,
       [...values, canSetFree && input.isFree],
     );
     id = row.id;
   }
   const [existing] = await sql.query<{ id: string }>("select id from public.skill_checklists where skill_id = $1 order by created_at, id limit 1", [id]);
   if (existing) {
-    await sql.query("update public.skill_checklists set items = $2::jsonb where id = $1", [existing.id, JSON.stringify(checklist)]);
+    await sql.query("update public.skill_checklists set items = $2::text::jsonb where id = $1", [existing.id, JSON.stringify(checklist)]);
     await sql.query("delete from public.skill_checklists where skill_id = $1 and id <> $2", [id, existing.id]);
   } else if (checklist.length) {
-    await sql.query("insert into public.skill_checklists (skill_id, items) values ($1, $2::jsonb)", [id, JSON.stringify(checklist)]);
+    await sql.query("insert into public.skill_checklists (skill_id, items) values ($1, $2::text::jsonb)", [id, JSON.stringify(checklist)]);
   }
   return id;
 }
@@ -170,7 +170,7 @@ export async function saveReference(sql: Sql, refId: string | null, input: Refer
   ];
   if (refId) {
     const res = await sql.query<{ id: string }>(
-      `update public.medical_references set slug = $2, title = $3, category = $4, subcategory = $5, summary = $6, entries = $7::jsonb,
+      `update public.medical_references set slug = $2, title = $3, category = $4, subcategory = $5, summary = $6, entries = $7::text::jsonb,
               population = $8, source = $9, source_url = $10, reviewed_on = $11::date, caution = $12, is_free = $13
        where id = $1 returning id`,
       [refId, ...values],
@@ -180,7 +180,7 @@ export async function saveReference(sql: Sql, refId: string | null, input: Refer
   }
   const [row] = await sql.query<{ id: string }>(
     `insert into public.medical_references (slug, title, category, subcategory, summary, entries, population, source, source_url, reviewed_on, caution, is_free, status)
-     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::date, $11, $12, 'draft') returning id`,
+     values ($1, $2, $3, $4, $5, $6::text::jsonb, $7, $8, $9, $10::date, $11, $12, 'draft') returning id`,
     values,
   );
   return row.id;

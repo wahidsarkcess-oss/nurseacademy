@@ -89,7 +89,9 @@ begin
       raise exception 'Students have answered this question in an exam. Archive it instead.' using errcode = '23503';
     end if;
   elsif tg_table_name = 'clinical_skills' then
-    if exists (select 1 from public.skill_competencies where skill_id = old.id) then
+    -- An educator's note alone is not practice; only the student's own records count.
+    if exists (select 1 from public.skill_competencies sc where sc.skill_id = old.id
+               and (sc.practice_count > 0 or cardinality(sc.checked_items) > 0 or sc.status <> 'learning')) then
       raise exception 'Students have recorded practice on this skill. Archive it instead.' using errcode = '23503';
     end if;
   elsif tg_table_name = 'flashcard_decks' then
@@ -130,7 +132,7 @@ language sql stable security definer set search_path = public as $$
         and exists (select 1 from public.lessons l where l.id = p_id and public.can_manage_subject(l.subject_id)))
     when 'skill' then (
       select count(*)::int from public.skill_competencies sc
-      where sc.skill_id = p_id
+      where sc.skill_id = p_id and (sc.practice_count > 0 or cardinality(sc.checked_items) > 0 or sc.status <> 'learning')
         and exists (select 1 from public.clinical_skills k where k.id = p_id
                     and (public.is_admin() or (k.subject_id is not null and public.can_manage_subject(k.subject_id)))))
     when 'deck' then (
@@ -174,3 +176,40 @@ end;
 $$;
 revoke execute on function public.set_skill_educator_note(uuid, uuid, text) from public, anon;
 grant execute on function public.set_skill_educator_note(uuid, uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Announcements: publishing one notifies its audience once. Re-publishing an
+-- announcement that was published before sends nothing new, so students are
+-- never notified twice about the same thing. People who turned announcement
+-- notifications off still see it on their Notifications page.
+-- ---------------------------------------------------------------------------
+create or replace function public.publish_announcement(p_id uuid)
+returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  a public.announcements%rowtype;
+  v_count int := 0;
+begin
+  if auth.uid() is null or not public.is_admin() then
+    raise exception 'Only administrators can publish announcements' using errcode = '42501';
+  end if;
+  select * into a from announcements where id = p_id for update;
+  if not found then
+    raise exception 'That announcement was not found' using errcode = '22023';
+  end if;
+  update announcements set status = 'published', published_at = coalesce(published_at, now()) where id = p_id;
+  if a.published_at is null then
+    insert into notifications (user_id, kind, title, body, link)
+    select p.id, 'announcements', left(a.title, 200), left(a.body, 300) || case when char_length(a.body) > 300 then '…' else '' end,
+           '/notifications'
+    from profiles p
+    where p.is_active
+      and coalesce((p.notification_prefs ->> 'announcements')::boolean, true)
+      and (a.audience = 'all' or p.role = a.audience);
+    get diagnostics v_count = row_count;
+  end if;
+  return v_count;
+end;
+$$;
+revoke execute on function public.publish_announcement(uuid) from public, anon;
+grant execute on function public.publish_announcement(uuid) to authenticated;
