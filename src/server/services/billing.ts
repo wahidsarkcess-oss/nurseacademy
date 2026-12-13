@@ -233,3 +233,67 @@ export async function listPaymentsForAdmin(sql: Sql): Promise<AdminPaymentRow[]>
   );
   return rows.map((r) => ({ id: r.id, plan: r.plan, amountMinor: r.amount_minor, currency: r.currency, status: r.status, reference: r.reference, createdAt: r.created_at, email: r.email, provider: r.provider }));
 }
+
+// --- Plans given by hand (admins only) ----------------------------------------
+// For sites without a payment gateway: the student pays another way and an
+// administrator gives the plan here. The database checks the administrator,
+// and records each grant and ending in the audit log.
+
+function grantError(err: unknown): PaymentError | null {
+  const e = err as { code?: string; message?: string } | null;
+  if (e?.code === "42501") return new PaymentError("forbidden", "Only administrators can give or end plans.");
+  if (e?.code === "P0002") return new PaymentError("not_found", "No account was found with that email address.");
+  if (e?.code === "22023") return new PaymentError("invalid", e.message ?? "That change is not allowed.");
+  return null;
+}
+
+export type ManualGrantInput = { email: string; plan: Exclude<PlanId, "free">; days: number; note: string };
+
+/** Gives an account a plan by hand. Returns the new plan's end date. */
+export async function grantPlanByHand(sql: Sql, input: ManualGrantInput): Promise<{ subscriptionId: string; endsAt: string; email: string }> {
+  try {
+    const [person] = await sql.query<{ id: string; email: string }>(
+      "select id, email from public.profiles where lower(email) = lower($1) and public.is_admin() limit 1",
+      [input.email.trim()],
+    );
+    if (!person) {
+      const [admin] = await sql.query<{ ok: boolean }>("select public.is_admin() as ok");
+      if (!admin?.ok) throw new PaymentError("forbidden", "Only administrators can give or end plans.");
+      throw new PaymentError("not_found", "No account was found with that email address.");
+    }
+    const [row] = await sql.query<{ id: string }>(
+      "select public.admin_grant_plan($1, $2::public.subscription_plan, $3, $4) as id",
+      [person.id, input.plan, input.days, input.note],
+    );
+    const [sub] = await sql.query<{ ends_at: string }>("select current_period_end::text as ends_at from public.subscriptions where id = $1", [row.id]);
+    return { subscriptionId: row.id, endsAt: sub.ends_at, email: person.email };
+  } catch (err) {
+    throw grantError(err) ?? err;
+  }
+}
+
+export type ManualGrantRow = { id: string; email: string | null; plan: PlanId; endsAt: string; grantedAt: string; note: string | null };
+
+/** Plans given by hand that are still running, newest first. Empty for anyone but an administrator. */
+export async function listManualGrants(sql: Sql): Promise<ManualGrantRow[]> {
+  const rows = await sql.query<{ id: string; email: string | null; plan: PlanId; ends_at: string; created_at: string; note: string | null }>(
+    `select s.id, pr.email, s.plan::text as plan, s.current_period_end::text as ends_at, s.created_at::text as created_at,
+            (select a.details->>'note' from public.audit_logs a
+             where a.entity_type = 'subscription' and a.entity_id = s.id::text and a.action = 'subscription.granted'
+             order by a.created_at desc limit 1) as note
+     from public.subscriptions s left join public.profiles pr on pr.id = s.user_id
+     where public.is_admin() and s.provider = 'manual' and s.status = 'active' and s.current_period_end > now()
+     order by s.created_at desc limit 200`,
+  );
+  return rows.map((r) => ({ id: r.id, email: r.email, plan: r.plan, endsAt: r.ends_at, grantedAt: r.created_at, note: r.note }));
+}
+
+/** Ends a plan that was given by hand. Returns false if it was not a running manual plan. */
+export async function endPlanGivenByHand(sql: Sql, subscriptionId: string, note = ""): Promise<boolean> {
+  try {
+    const [row] = await sql.query<{ ended: boolean }>("select public.admin_end_manual_plan($1, $2) as ended", [subscriptionId, note]);
+    return row?.ended ?? false;
+  } catch (err) {
+    throw grantError(err) ?? err;
+  }
+}

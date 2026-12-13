@@ -3,14 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action-result";
-import { planEditSchema, priceToMinor } from "@/lib/validation/plans";
+import { endGrantSchema, manualGrantSchema, planEditSchema, priceToMinor } from "@/lib/validation/plans";
 import { asCurrentUser, requireRole, requireUser } from "@/server/auth/current-user";
 import { asSystem } from "@/server/db";
 import { env, isDemoMode } from "@/server/env";
 import { paymentProvider } from "@/server/payments/config";
 import { PaymentError } from "@/server/payments/types";
 import { rateLimit } from "@/server/security/rate-limit";
-import { endDemoPlan, startDemoPlan, startPaidCheckout, updatePlan } from "@/server/services/billing";
+import { endDemoPlan, endPlanGivenByHand, grantPlanByHand, startDemoPlan, startPaidCheckout, updatePlan } from "@/server/services/billing";
+import { formatDate } from "@/lib/format";
 
 const TOO_MANY = { ok: false as const, error: "Too many requests in a short time. Please wait a moment." };
 const planChoice = z.enum(["pro", "institution"]);
@@ -81,4 +82,42 @@ export async function updatePlanAction(input: unknown): Promise<ActionResult> {
   revalidatePath("/admin/plans");
   revalidatePath("/plans");
   return { ok: true, message: plan === "free" ? "Plan saved. The free plan always costs nothing." : "Plan saved." };
+}
+
+/** Admins only: gives an account a plan by hand, after the person paid another way (for example by mobile money). */
+export async function grantPlanAction(input: unknown): Promise<ActionResult> {
+  const user = await requireRole("admin");
+  if (!(await rateLimit(`admin:${user.id}`, 120, 600))) return TOO_MANY;
+  const parsed = manualGrantSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error.issues) };
+  }
+  try {
+    const result = await asCurrentUser((sql) => grantPlanByHand(sql, parsed.data));
+    revalidatePath("/admin/plans");
+    refreshPlans();
+    return { ok: true, message: `Plan given to ${result.email}. It runs until ${formatDate(result.endsAt)}.` };
+  } catch (err) {
+    if (err instanceof PaymentError) {
+      return { ok: false, error: err.message, fieldErrors: err.code === "not_found" ? { email: err.message } : undefined };
+    }
+    throw err;
+  }
+}
+
+/** Admins only: ends a plan that was given by hand. */
+export async function endGrantedPlanAction(input: unknown): Promise<ActionResult> {
+  const user = await requireRole("admin");
+  if (!(await rateLimit(`admin:${user.id}`, 120, 600))) return TOO_MANY;
+  const parsed = endGrantSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That plan could not be found." };
+  try {
+    const ended = await asCurrentUser((sql) => endPlanGivenByHand(sql, parsed.data.id, parsed.data.note));
+    revalidatePath("/admin/plans");
+    refreshPlans();
+    return ended ? { ok: true, message: "Plan ended." } : { ok: false, error: "That plan has already ended or wasn't given by hand." };
+  } catch (err) {
+    if (err instanceof PaymentError) return { ok: false, error: err.message };
+    throw err;
+  }
 }

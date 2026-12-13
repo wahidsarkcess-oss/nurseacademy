@@ -20,3 +20,17 @@ export function priceToMinor(price: string): number {
   const [whole, frac = ""] = price.split(".");
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }
+
+/** An administrator giving someone a plan by hand, after they paid another way. */
+export const manualGrantSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter the email address of the person's account."),
+  plan: z.enum(["pro", "institution"], { message: "Choose Student Pro or Institution." }),
+  days: z.coerce.number().int("Use whole days.").min(1, "At least 1 day.").max(366, "At most 366 days."),
+  note: z.string().trim().min(3, "Add a note, such as the mobile money reference.").max(300, "Keep the note under 300 characters."),
+});
+export type ManualGrantForm = z.infer<typeof manualGrantSchema>;
+
+export const endGrantSchema = z.object({
+  id: z.string().uuid(),
+  note: z.string().trim().max(300, "Keep the note under 300 characters.").default(""),
+});

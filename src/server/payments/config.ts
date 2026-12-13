@@ -34,3 +34,14 @@ export function paymentProvider(): PaymentProvider | null {
   }
   return null;
 }
+
+/**
+ * Text shown on the Plans page when online payments are not set up, telling
+ * people how to pay another way (for example by mobile money) so that an
+ * administrator can then give them the plan by hand. Plain text, at most 500
+ * characters. Null when not set.
+ */
+export function manualPaymentInstructions(): string | null {
+  const text = read("MANUAL_PAYMENT_INSTRUCTIONS");
+  return text ? text.slice(0, 500) : null;
+}

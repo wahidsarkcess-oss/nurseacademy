@@ -43,9 +43,24 @@ On other hosts, run `npm ci && npm run build && npm start` behind HTTPS, and set
 
 ## 4. Payments (Paystack)
 
-Leave `PAYMENT_PROVIDER` empty until you are ready. The Plans page then says payments aren't set up, and no one can get paid access.
+Leave `PAYMENT_PROVIDER` empty until you are ready. The Plans page then says payments aren't set up, and no one can buy paid access online.
 
-To take payments:
+### Selling Student Pro without a payment gateway
+
+You can launch before you have a Paystack account:
+
+1. Set `MANUAL_PAYMENT_INSTRUCTIONS` to plain text that tells people how to pay you, for example which MoMo number to send the price to and where to send the reference. It appears on the Plans page while `PAYMENT_PROVIDER` is empty. Leave it empty to show nothing.
+2. When a payment arrives, check it in your MoMo or bank records first.
+3. Sign in as an administrator, open **Administration > Plans and payments**, and use **Give a plan by hand**: the person's account email, the plan, the number of days, and a note such as the MoMo reference and amount.
+4. To take a plan back (for example after a refund), use **End plan** in the list of running plans given by hand.
+
+Every grant and ending is written to the audit log with the note and the administrator who did it. Plans given by hand are never recorded as payments, and the database refuses grants from anyone who isn't an administrator.
+
+Paystack Ghana also offers a Starter Business account for people who haven't registered a business. Check Paystack's current requirements before you apply; at the time of writing they were a government ID, a tax identification number and a payout account in the same name, with a limit on how much can be collected before registration is needed.
+
+### Taking payments with Paystack
+
+To take payments online:
 
 1. Open a Paystack account for your business (your decision; Paystack charges a fee per payment).
 2. In the Paystack dashboard, under **Settings > API Keys & Webhooks**, copy the **test** secret key into `PAYSTACK_SECRET_KEY` and the webhook signing secret into `PAYSTACK_WEBHOOK_SECRET`. Set `PAYMENT_PROVIDER=paystack`.
