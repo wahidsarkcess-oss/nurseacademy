@@ -88,6 +88,10 @@ begin
     if exists (select 1 from public.examination_answers where question_id = old.id) then
       raise exception 'Students have answered this question in an exam. Archive it instead.' using errcode = '23503';
     end if;
+  elsif tg_table_name = 'clinical_skills' then
+    if exists (select 1 from public.skill_competencies where skill_id = old.id) then
+      raise exception 'Students have recorded practice on this skill. Archive it instead.' using errcode = '23503';
+    end if;
   elsif tg_table_name = 'flashcard_decks' then
     if old.owner_id is null and exists (
       select 1 from public.flashcard_reviews r join public.flashcards f on f.id = r.flashcard_id where f.deck_id = old.id
@@ -103,7 +107,7 @@ revoke all on function public.protect_used_content() from public;
 do $$
 declare t text;
 begin
-  foreach t in array array['subjects', 'lessons', 'questions', 'flashcard_decks'] loop
+  foreach t in array array['subjects', 'lessons', 'questions', 'clinical_skills', 'flashcard_decks'] loop
     execute format('drop trigger if exists %I_protect_used on public.%I', t, t);
     execute format('create trigger %I_protect_used before delete on public.%I
                     for each row execute function public.protect_used_content()', t, t);
@@ -124,6 +128,15 @@ language sql stable security definer set search_path = public as $$
       select count(*)::int from public.lesson_progress lp
       where lp.lesson_id = p_id
         and exists (select 1 from public.lessons l where l.id = p_id and public.can_manage_subject(l.subject_id)))
+    when 'skill' then (
+      select count(*)::int from public.skill_competencies sc
+      where sc.skill_id = p_id
+        and exists (select 1 from public.clinical_skills k where k.id = p_id
+                    and (public.is_admin() or (k.subject_id is not null and public.can_manage_subject(k.subject_id)))))
+    when 'deck' then (
+      select count(distinct r.user_id)::int from public.flashcard_reviews r join public.flashcards f on f.id = r.flashcard_id
+      where f.deck_id = p_id and public.is_staff()
+        and exists (select 1 from public.flashcard_decks d where d.id = p_id and d.owner_id is null))
     else 0
   end
 $$;

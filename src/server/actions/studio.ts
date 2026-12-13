@@ -1,12 +1,10 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action-result";
 import { detectMaterialType, MAX_MATERIAL_BYTES, safeFileName } from "@/lib/files/detect";
 import {
-  allowedStatuses,
   CONTENT_STATUSES,
   lessonSchema,
   moduleSchema,
@@ -14,12 +12,12 @@ import {
   questionSchema,
   slugify,
   subjectSchema,
-  type ContentStatus,
 } from "@/lib/validation/studio";
-import { asCurrentUser, requireRole } from "@/server/auth/current-user";
+import { asCurrentUser } from "@/server/auth/current-user";
 import { asSystem } from "@/server/db";
 import { rateLimit } from "@/server/security/rate-limit";
 import { fileStore, StorageUnavailableError, storageAvailable } from "@/server/storage";
+import { checkStatus, failure, isFail, refresh, staff } from "@/server/studio-guard";
 import {
   addMaterial,
   createLesson,
@@ -40,7 +38,6 @@ import {
   setModuleStatus,
   setQuestionStatus,
   setSubjectStatus,
-  toStudioError,
   updateModule,
   updateSubject,
 } from "@/server/services/studio";
@@ -50,37 +47,6 @@ import {
  * database checks again (Row Level Security, publish guard, delete protection),
  * so a hidden button is never the only thing stopping a change.
  */
-
-type Staff = Awaited<ReturnType<typeof requireRole>> & { role: "educator" | "admin" };
-type Fail = { ok: false; error: string; fieldErrors?: Record<string, string> };
-
-async function staff(): Promise<Staff | Fail> {
-  const user = (await requireRole("educator", "admin")) as Staff;
-  if (!(await rateLimit(`studio:${user.id}`, 240, 600))) return { ok: false, error: "Too many changes in a short time. Please wait a moment." };
-  return user;
-}
-
-function isFail(v: Staff | Fail): v is Fail {
-  return "ok" in v;
-}
-
-function failure(err: unknown, fallback: string): Fail {
-  const known = toStudioError(err);
-  if (known) return { ok: false, error: known.message };
-  if (err instanceof StorageUnavailableError) return { ok: false, error: err.message };
-  console.error(fallback, err);
-  return { ok: false, error: fallback };
-}
-
-function checkStatus(user: Staff, status: ContentStatus): Fail | null {
-  return allowedStatuses(user.role).includes(status) ? null : { ok: false, error: "Only administrators can publish or archive content." };
-}
-
-function refresh() {
-  revalidatePath("/studio", "layout");
-  revalidatePath("/learn", "layout");
-  revalidatePath("/exams", "layout");
-}
 
 const id = z.uuid();
 const statusSchema = z.enum(CONTENT_STATUSES);

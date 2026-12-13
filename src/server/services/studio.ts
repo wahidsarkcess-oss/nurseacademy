@@ -116,7 +116,7 @@ export async function loadSubjectForEdit(sql: Sql, subjectId: string): Promise<S
   };
 }
 
-function normaliseReferences(raw: unknown): SubjectInput["references"] {
+export function normaliseReferences(raw: unknown): SubjectInput["references"] {
   if (!Array.isArray(raw)) return [];
   return raw.map((r: Record<string, unknown>) => ({
     title: String(r.title ?? ""),

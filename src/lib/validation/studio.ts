@@ -136,3 +136,80 @@ export const questionSchema = z
     if (new Set(labels).size !== labels.length) ctx.addIssue({ code: "custom", path: ["options"], message: "Two options have the same text." });
   });
 export type QuestionInput = z.infer<typeof questionSchema>;
+
+// ---------------------------------------------------------------------------
+// Clinical skills, reference tables and platform flashcard collections
+
+const optionalSubject = z.union([z.literal(""), z.uuid()]).default("");
+const listField = lines(30, 500).default([]);
+
+export const skillSchema = z.object({
+  title: z.string().trim().min(2, "Enter a title.").max(160),
+  slug,
+  category: z.string().trim().min(2, "Enter a category.").max(80),
+  subjectId: optionalSubject,
+  definition: z.string().trim().max(4000).default(""),
+  purpose: z.string().trim().max(4000).default(""),
+  indications: listField,
+  contraindications: listField,
+  equipment: listField,
+  preparation: listField,
+  steps: z.array(z.object({ step: z.string().trim().min(1).max(1000), rationale: z.string().trim().max(2000).default("") })).max(60).default([]),
+  infectionPrevention: listField,
+  complications: listField,
+  documentation: z.string().trim().max(4000).default(""),
+  evaluation: z.string().trim().max(4000).default(""),
+  references: z.array(reference).max(30).default([]),
+  isFree: z.boolean().default(false),
+  checklist: z
+    .array(z.object({ id: z.uuid().optional(), text: z.string().trim().min(1, "Checklist items can't be empty.").max(500), critical: z.boolean().default(false) }))
+    .max(60)
+    .default([]),
+});
+export type SkillInput = z.infer<typeof skillSchema>;
+
+export const REFERENCE_CATEGORIES = ["vital_signs", "laboratory", "terminology", "medication"] as const;
+export const REFERENCE_CATEGORY_LABELS: Record<(typeof REFERENCE_CATEGORIES)[number], string> = {
+  vital_signs: "Vital signs",
+  laboratory: "Laboratory values",
+  terminology: "Medical terminology",
+  medication: "Medication information",
+};
+
+export const referenceTableSchema = z.object({
+  title: z.string().trim().min(2, "Enter a title.").max(160),
+  slug,
+  category: z.enum(REFERENCE_CATEGORIES),
+  subcategory: z.string().trim().max(80).default(""),
+  summary: z.string().trim().max(1000).default(""),
+  entries: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Every row needs a name.").max(200),
+        value: z.string().trim().min(1, "Every row needs a value.").max(500),
+        unit: z.string().trim().max(60).default(""),
+        note: z.string().trim().max(500).default(""),
+      }),
+    )
+    .max(200)
+    .default([]),
+  population: z.string().trim().max(200).default(""),
+  source: z.string().trim().min(2, "Name the source of these values.").max(300),
+  sourceUrl: z.union([z.literal(""), z.string().trim().max(500).regex(/^https:\/\//, "Links must start with https://")]).default(""),
+  reviewedOn: z.union([z.literal(""), z.iso.date("Use a full date.")]).default(""),
+  caution: z.string().trim().max(1000).default(""),
+  isFree: z.boolean().default(true),
+});
+export type ReferenceTableInput = z.infer<typeof referenceTableSchema>;
+
+export const collectionSchema = z.object({
+  title: z.string().trim().min(2, "Enter a title.").max(160),
+  description: z.string().trim().max(1000).default(""),
+  subjectId: optionalSubject,
+  isFree: z.boolean().default(false),
+  cards: z
+    .array(z.object({ id: z.uuid().optional(), front: z.string().trim().min(1, "Cards need a front.").max(2000), back: z.string().trim().min(1, "Cards need a back.").max(4000) }))
+    .max(500, "A collection can hold up to 500 cards.")
+    .default([]),
+});
+export type CollectionInput = z.infer<typeof collectionSchema>;
