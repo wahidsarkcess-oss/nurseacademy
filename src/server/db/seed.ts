@@ -1,5 +1,6 @@
 import { allSampleLessons as sampleLessons } from "@/content/sample";
 import { htmlToText, sanitizeLessonHtml } from "@/server/content/sanitize";
+import { isFreeSampleQuestion, sampleExaminations, sampleQuestions } from "@/content/sample/questions";
 import { sampleSubjects } from "@/content/sample/subjects";
 import { seedId } from "./ids";
 import type { Sql } from "./types";
@@ -107,6 +108,8 @@ export async function seedSampleContent(sql: Sql): Promise<void> {
     }
   }
 
+  await seedSampleQuestions(sql);
+
   await sql.query(
     `insert into public.announcements (id, title, body, audience, status, published_at)
      values ($1, $2, $3, 'all', 'published', now()) on conflict (id) do nothing`,
@@ -116,4 +119,53 @@ export async function seedSampleContent(sql: Sql): Promise<void> {
       "All lessons and questions marked SAMPLE are practice material written for this app. They are not official Nursing and Midwifery Council of Ghana content. Always check against your course notes and current local protocols.",
     ],
   );
+}
+
+/** Stable ids for a sample question and its options, so seeding twice changes nothing. */
+export function sampleQuestionIds(subject: string, index: number, optionCount: number) {
+  return {
+    id: seedId(`question:${subject}:${index}`),
+    options: Array.from({ length: optionCount }, (_, j) => seedId(`question-option:${subject}:${index}:${j}`)),
+  };
+}
+
+/** Loads the SAMPLE practice questions, their hidden answer keys and the sample practice exams. */
+async function seedSampleQuestions(sql: Sql): Promise<void> {
+  const perSubject = new Map<string, number>();
+  for (const q of sampleQuestions) {
+    const index = perSubject.get(q.subject) ?? 0;
+    perSubject.set(q.subject, index + 1);
+    const ids = sampleQuestionIds(q.subject, index, q.options.length);
+    await sql.query(
+      `insert into public.questions (id, subject_id, topic, type, difficulty, stem, scenario, status, is_free, is_sample)
+       values ($1, $2, $3, $4::public.question_type, $5::public.difficulty_level, $6, $7, 'published', $8, true)
+       on conflict (id) do nothing`,
+      [ids.id, seedId(`subject:${q.subject}`), q.topic, q.type, q.difficulty, q.stem, q.scenario, isFreeSampleQuestion(q)],
+    );
+    for (const [j, label] of q.options.entries()) {
+      await sql.query(
+        `insert into public.question_options (id, question_id, label, sort_order) values ($1, $2, $3, $4)
+         on conflict (id) do nothing`,
+        [ids.options[j], ids.id, label, j],
+      );
+    }
+    await sql.query(
+      `insert into public.question_keys (question_id, correct_option_ids, accepted_answers, explanation)
+       values ($1, $2::uuid[], $3::text[], $4) on conflict (question_id) do nothing`,
+      [ids.id, q.correct.map((c) => ids.options[c]), q.accepted, q.explanation],
+    );
+  }
+
+  for (const e of sampleExaminations) {
+    await sql.query(
+      `insert into public.examinations (id, title, description, subject_id, question_count, time_limit_minutes, difficulty,
+         pass_mark, status, is_free, is_sample)
+       values ($1, $2, $3, $4, $5, $6, $7::public.difficulty_level, $8, 'published', $9, true)
+       on conflict (id) do nothing`,
+      [
+        seedId(`examination:${e.key}`), e.title, e.description, e.subject ? seedId(`subject:${e.subject}`) : null,
+        e.questionCount, e.timeLimitMinutes, e.difficulty, e.passMark, e.isFree,
+      ],
+    );
+  }
 }
