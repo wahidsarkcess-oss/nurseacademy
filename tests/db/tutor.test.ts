@@ -1,7 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AiError, type ChatTurn, type TutorProvider } from "@/server/ai/types";
 import type { Driver, Sql } from "@/server/db/types";
-import { askTutor, listConversations, loadConversation, trimHistory, tutorAllowance, TutorError } from "@/server/services/tutor";
+import {
+  askTutor,
+  listConversations,
+  loadConversation,
+  PLATFORM_LIMIT_MESSAGE,
+  platformAnswersToday,
+  trimHistory,
+  tutorAllowance,
+  TutorError,
+} from "@/server/services/tutor";
 import { ADMIN, as, createStudent, freshDb } from "../support/db";
 
 let driver: Driver;
@@ -117,6 +126,28 @@ describe("AI tutor", () => {
     for (let i = 0; i < 3; i++) await askTutor(deps(student, provider), { mode: "revision", question: `Q${i}` });
     await expect(askTutor(deps(student, provider), { mode: "revision", question: "One more" })).rejects.toMatchObject({ code: "quota" });
     expect(provider.calls).toHaveLength(3);
+  });
+
+  it("stops at the app-wide daily limit before calling the service, without using the person's allowance", async () => {
+    const usedToday = await driver.transaction((sql) => platformAnswersToday(sql, "Africa/Accra"));
+    expect(usedToday).toBeGreaterThan(0);
+    const before = await as(driver, other, (sql) => tutorAllowance(sql, other, "Africa/Accra"));
+
+    const provider = new FakeProvider();
+    await expect(
+      askTutor({ ...deps(other, provider), platformDailyLimit: usedToday }, { mode: "simple", question: "What is shock?" }),
+    ).rejects.toMatchObject({ code: "quota", message: PLATFORM_LIMIT_MESSAGE });
+    expect(provider.calls).toHaveLength(0);
+    const after = await as(driver, other, (sql) => tutorAllowance(sql, other, "Africa/Accra"));
+    expect(after.used).toBe(before.used);
+
+    // A limit of 0 pauses the tutor; one above today's total lets the question through.
+    await expect(askTutor({ ...deps(other, provider), platformDailyLimit: 0 }, { mode: "simple", question: "Hi" })).rejects.toMatchObject({
+      code: "quota",
+    });
+    const answered = await askTutor({ ...deps(other, provider), platformDailyLimit: usedToday + 1 }, { mode: "simple", question: "What is shock?" });
+    expect(answered.reply.content).toBe("Answer 1");
+    expect(await driver.transaction((sql) => platformAnswersToday(sql, "Africa/Accra"))).toBe(usedToday + 1);
   });
 
   it("trims long histories to recent turns that start with a question", () => {

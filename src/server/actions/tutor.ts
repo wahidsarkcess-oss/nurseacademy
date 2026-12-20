@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { tutorProvider } from "@/server/ai";
+import { aiConfig } from "@/server/ai/config";
 import { AI_ERROR_MESSAGES, AiError, TUTOR_MODES } from "@/server/ai/types";
 import { asCurrentUser, requireUser } from "@/server/auth/current-user";
 import { asSystem } from "@/server/db";
@@ -42,6 +43,7 @@ export async function askTutorAction(input: unknown): Promise<ActionResult<AskTu
         provider,
         userId: user.id,
         timeZone: env.appTimezone,
+        platformDailyLimit: aiConfig()?.dailyLimit,
       },
       parsed.data,
     );

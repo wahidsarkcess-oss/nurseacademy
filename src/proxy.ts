@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { deploymentConfigProblem, NOT_SET_UP_HTML } from "@/lib/deploy-config";
 
 /**
  * Runs before each page. It refreshes the Supabase session cookie in
@@ -24,6 +25,16 @@ function isProductionMode(): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  // Refuse to serve anything when the settings would start the demo by accident on a real website.
+  const problem = deploymentConfigProblem(process.env);
+  if (problem) {
+    console.error(`NurseAcademy is not set up correctly. ${problem.detail}`);
+    return new NextResponse(NOT_SET_UP_HTML, {
+      status: 503,
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "3600" },
+    });
+  }
+
   const { pathname, search } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-na-pathname", pathname + search);

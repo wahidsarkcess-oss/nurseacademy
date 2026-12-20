@@ -49,6 +49,8 @@ The sign-in page has one-click buttons for each. These accounts exist only in de
 
 Demo mode keeps data in the memory of one server process, so use it on a single server (for example `npm run build && npm start`), not on a serverless host with many instances.
 
+So that a missed setting can never turn a live site into the demo, the app refuses to start the demo when only some of the three Supabase settings are present, or when none are present on a hosting service (it recognises Vercel, Netlify, Render, Railway, Fly.io, Cloud Run, Heroku, Koyeb and Cloudflare Pages, and any public `NEXT_PUBLIC_SITE_URL`). Visitors then see a short "not available" page and the server log says which settings are missing. To run the demo on a hosted server on purpose, for example to show it to someone, set `NURSEACADEMY_FORCE_DEMO=true`; never do that on a site with real users, because the demo passwords are published.
+
 ## Learning centre
 
 - `/learn` lists published subjects grouped by programme, level and semester, with filters and the reader's own progress.
@@ -91,10 +93,11 @@ Demo mode keeps data in the memory of one server process, so use it on a single 
 ## AI tutor
 
 - `/tutor` answers study questions in five modes: simple explanation, detailed academic, examination preparation, clinical application and quick revision. Suggestions help start common requests: explain a concept or term, revision summary, practice questions, flashcards, step-by-step calculations, clinical scenarios and checking an answer. Conversations are saved per student and can be deleted.
-- The provider sits behind one interface (`src/server/ai/`). Set `AI_PROVIDER=anthropic` and `AI_API_KEY` (see `.env.example`); the model defaults to `claude-opus-5-5` and can be changed with `AI_MODEL`. The key is read on the server only. Get an API key from the Anthropic Console; usage is billed by Anthropic to the key's owner.
-- With the Anthropic provider on a current model, a request the model declines for policy reasons is retried by the API on a suitable model (server-side refusal fallback). If the whole chain declines, the student sees a plain message and nothing is saved.
+- The provider sits behind one interface (`src/server/ai/`). Set `AI_PROVIDER=anthropic` and `AI_API_KEY` (see `.env.example`); the model defaults to `claude-haiku-5-5`, the lowest-cost current model, and can be changed with `AI_MODEL` (larger models cost many times more per answer). The key is read on the server only. Get an API key from the Anthropic Console; usage is billed by Anthropic to the key's owner.
+- On Claude Opus, Sonnet and Fable models, a request the model declines for policy reasons is retried by the API on a suitable model (server-side refusal fallback). Claude Haiku 5.5 has no such fallback, so a declined request shows the plain message below. If the whole chain declines, the student sees a plain message and nothing is saved.
 - **Without an AI service** the tutor shows three sample conversations labelled "Sample", and a typed question gets a clear message that it was not sent. A reply is saved only after the AI service has actually answered; failures save nothing.
 - Daily allowance per plan (free 5 answers, Student Pro and Institution 100; staff 100), plus a rate limit. Questions are limited to 2,000 characters.
+- An app-wide ceiling, `AI_DAILY_LIMIT` (default 200 answers a day across every account), keeps the AI bill bounded. When it is reached, the tutor says it will be back tomorrow and nobody's own allowance is used. `AI_DAILY_LIMIT=0` pauses the tutor.
 - The tutor's instructions keep it to study support: it reminds students to check doses and clinical thresholds against current references and local protocols, and it does not make decisions about real patients. A disclaimer is shown on the page.
 
 ## Clinical skills centre

@@ -170,7 +170,7 @@ export const sampleLessons: SampleLesson[] = [
 <ol>
 <li><strong>Assessment:</strong> collect subjective data (what the patient tells you) and objective data (what you observe and measure), then verify and organise it.</li>
 <li><strong>Nursing diagnosis:</strong> analyse the data to identify the patient's actual and potential health problems that nurses can address, for example "risk for falls" or "acute pain".</li>
-<li><strong>Planning:</strong> set priorities and write goals that are specific, measurable, achievable, relevant and time-bound, then choose nursing interventions.</li>
+<li><strong>Planning:</strong> set priorities and write goals that are specific, measurable, achievable, realistic (some textbooks say relevant) and time-bound, then choose nursing interventions.</li>
 <li><strong>Implementation:</strong> carry out the planned interventions and document them.</li>
 <li><strong>Evaluation:</strong> judge whether the goals were met, then continue, change or end the plan.</li>
 </ol>

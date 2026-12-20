@@ -43,6 +43,20 @@ export async function tutorAllowance(sql: Sql, userId: string, timeZone: string)
   return { used: row.used, daily: row.daily, remaining: Math.max(0, row.daily - row.used) };
 }
 
+/** Answers the whole app has given today, across every account. Run with owner rights. */
+export async function platformAnswersToday(sql: Sql, timeZone: string): Promise<number> {
+  const [row] = await sql.query<{ used: number }>(
+    `select count(*)::int as used from public.tutor_messages
+      where role = 'assistant'
+        and created_at >= (date_trunc('day', now() at time zone $1) at time zone $1)`,
+    [timeZone],
+  );
+  return row.used;
+}
+
+export const PLATFORM_LIMIT_MESSAGE =
+  "The AI tutor has given all the answers it can for today across NurseAcademy. It will be back tomorrow. Your own allowance has not been used.";
+
 export async function listConversations(sql: Sql): Promise<TutorConversationSummary[]> {
   const rows = await sql.query<{ id: string; title: string; updated_at: string; message_count: number }>(
     `select c.id, c.title, c.updated_at::text,
@@ -89,7 +103,15 @@ export type AskInput = { conversationId?: string | null; mode: TutorMode; questi
 export type AskResult = { conversationId: string; reply: TutorMessage; truncated: boolean; remaining: number };
 
 export async function askTutor(
-  deps: { asUser: Runner; asSystem: Runner; provider: TutorProvider | null; userId: string; timeZone: string },
+  deps: {
+    asUser: Runner;
+    asSystem: Runner;
+    provider: TutorProvider | null;
+    userId: string;
+    timeZone: string;
+    /** Most answers the whole app gives in one day, across every account. Leave out for no app-wide limit. */
+    platformDailyLimit?: number;
+  },
   input: AskInput,
 ): Promise<AskResult> {
   const question = input.question.trim();
@@ -109,6 +131,10 @@ export async function askTutor(
   });
   if (allowance.remaining <= 0) {
     throw new TutorError("quota", `You have used today's ${allowance.daily} AI tutor answers. The allowance resets at midnight.`);
+  }
+  if (deps.platformDailyLimit !== undefined) {
+    const used = await deps.asSystem((sql) => platformAnswersToday(sql, deps.timeZone));
+    if (used >= deps.platformDailyLimit) throw new TutorError("quota", PLATFORM_LIMIT_MESSAGE);
   }
 
   const reply = await deps.provider.reply({

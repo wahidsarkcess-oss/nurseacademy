@@ -3,8 +3,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { AiConfig } from "./config";
 import { AiError, type ChatTurn, type TutorProvider, type TutorReply } from "./types";
 
-/** Models that take the effort setting and server-side refusal fallbacks. */
-const CURRENT_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"]);
+/** Models that take server-side refusal fallbacks (Claude Haiku 5.5 does not). */
+const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"]);
+/** Models that take the effort setting. */
+const EFFORT_MODELS = new Set([...FALLBACK_MODELS, "claude-haiku-5-5"]);
 
 export class AnthropicTutorProvider implements TutorProvider {
   readonly name = "anthropic";
@@ -22,7 +24,8 @@ export class AnthropicTutorProvider implements TutorProvider {
   }
 
   async reply({ system, messages }: { system: string; messages: ChatTurn[] }): Promise<TutorReply> {
-    const current = CURRENT_MODELS.has(this.model);
+    const effort = EFFORT_MODELS.has(this.model);
+    const fallback = FALLBACK_MODELS.has(this.model);
     let response: Anthropic.Beta.BetaMessage;
     try {
       response = await this.client.beta.messages.create({
@@ -30,9 +33,9 @@ export class AnthropicTutorProvider implements TutorProvider {
         max_tokens: 8000,
         system,
         messages: messages.map((m) => ({ role: m.role, content: m.content })),
-        ...(current
+        ...(effort ? { output_config: { effort: this.config.effort } } : {}),
+        ...(fallback
           ? {
-              output_config: { effort: this.config.effort },
               // If the model declines for a policy reason, the API retries on a suitable model.
               betas: ["server-side-fallback-2026-07-01"],
               fallbacks: "default" as const,

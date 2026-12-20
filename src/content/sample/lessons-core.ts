@@ -193,7 +193,7 @@ export const coreSampleLessons: SampleLesson[] = [
     ],
     keyDefinitions: [
       { term: "Buffer", definition: "A substance that resists a change in pH by taking up or releasing hydrogen ions." },
-      { term: "Acidosis", definition: "A process that lowers blood pH below the normal range." },
+      { term: "Acidosis", definition: "A process that tends to lower blood pH. If it is not compensated, the pH falls below 7.35, which is called acidaemia." },
       { term: "Compensation", definition: "The response of the lungs or kidneys that moves pH back towards normal after a primary disturbance." },
     ],
     concepts: [
@@ -318,7 +318,7 @@ export const coreSampleLessons: SampleLesson[] = [
         list: [
           "Around 6 weeks: social smile.",
           "Around 3 to 4 months: good head control.",
-          "Around 6 to 8 months: sits without support.",
+          "Around 6 to 9 months: sits without support.",
           "Around 9 to 10 months: pincer grip begins; may say 'mama' or 'dada'.",
           "Around 12 to 18 months: walks independently.",
           "Around 2 years: joins two words.",
@@ -1039,7 +1039,7 @@ export const coreSampleLessons: SampleLesson[] = [
       { title: "Beyond leaflets", body: "Education alone rarely changes behaviour; combine it with policy and environmental change." },
       { title: "Empowerment", body: "People are partners, not passive recipients." },
     ],
-    theories: [{ name: "Health Belief Model", summary: "People act on health when they believe they are susceptible, the condition is serious, the action is beneficial and the barriers are manageable." }],
+    theories: [{ name: "Health Belief Model", summary: "People act on health when they believe they are susceptible, the condition is serious, the action is beneficial and the barriers are manageable. A cue to action (such as a symptom, a reminder or a campaign) prompts them to act, and self-efficacy (confidence that they can do it) makes action more likely." }],
     clinicalApplications: "To reduce malaria in a community, map actions to each area: advocate for net distribution (policy), clear stagnant water (environment), work with youth groups (community), teach correct net use (skills), and offer testing at outreach (services).",
     revisionNotes: "Policy, environments, community action, personal skills, reorient services. Advocate, enable, mediate.",
     references: [textbook("Ottawa Charter for Health Promotion", "World Health Organization")],
@@ -1121,8 +1121,8 @@ export const coreSampleLessons: SampleLesson[] = [
         list: [
           "Remove jewellery and keep nails short.",
           "Cover all surfaces: palms, backs, between fingers, backs of fingers, thumbs, fingertips and wrists.",
-          "Hand rub: rub until dry.",
-          "Soap and water: wet, apply soap, rub all surfaces, rinse, dry thoroughly with a single-use towel.",
+          "Hand rub: rub until dry, about 20 to 30 seconds.",
+          "Soap and water: wet, apply soap, rub all surfaces, rinse, dry thoroughly with a single-use towel; the whole wash takes about 40 to 60 seconds.",
         ],
       },
     ],

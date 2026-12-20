@@ -7,6 +7,8 @@ The app has two modes:
 - **Demo mode** runs with no setup: an in-memory database, sample accounts and sample data. Use it to try the app. Data is lost when the server restarts.
 - **Production mode** starts as soon as the three Supabase values below are set. Real accounts, real data, Row Level Security on every table.
 
+If only some of the three values are set, or none are set on a hosting service, the app refuses to run at all: visitors see a short "not available" page and the server log names the missing settings. This stops a missed setting from turning the live site into the demo, whose passwords are published. Fix the settings and redeploy.
+
 ## 1. Supabase
 
 Follow **Production setup (Supabase)** in the [README](../README.md): create the project, apply `supabase/migrations/` in name order, set the auth URLs and email templates, set the environment variables, make the first administrator, and (optionally) create the private `learning-materials` bucket.

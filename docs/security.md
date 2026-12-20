@@ -24,7 +24,8 @@ Limits to know about:
 ## Checklist before launch
 
 - [ ] All Supabase migrations applied in order; Row Level Security is on for every table (`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;` returns no rows).
-- [ ] `NURSEACADEMY_FORCE_DEMO` is not `true` in production.
+- [ ] `NURSEACADEMY_FORCE_DEMO` is not `true` in production. (With it unset, the app refuses to run the demo on a hosting service or with incomplete Supabase settings.)
+- [ ] If the AI tutor is on, `AI_DAILY_LIMIT` is set to the most answers a day you are willing to pay for.
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `AI_API_KEY`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET` and `CRON_SECRET` are set only in the host's server settings, and none of them start with `NEXT_PUBLIC_`.
 - [ ] No `.env` files or real keys in the repository (`git log -p | grep -iE "sk_live|sk_test|service_role|whsec_"` finds nothing).
 - [ ] The `learning-materials` bucket is **private**.
