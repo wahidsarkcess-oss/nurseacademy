@@ -1,8 +1,9 @@
 import "server-only";
 import type { Sql } from "@/server/db";
-import { MAX_OFFLINE_AGE_DAYS, type OfflineDeck, type OfflineLesson, type SyncItem, type SyncResult } from "@/lib/offline/types";
+import { MAX_OFFLINE_AGE_DAYS, type OfflineDeck, type OfflineLesson, type OfflineReference, type SyncItem, type SyncResult } from "@/lib/offline/types";
 import { FlashcardError, gradeCard, loadDeck } from "./flashcards";
 import { loadLesson } from "./learning";
+import { loadReference } from "./references";
 
 /**
  * Offline copies of lessons and flashcard decks, and applying work done
@@ -32,6 +33,29 @@ export async function offlineLesson(sql: Sql, userId: string, subjectSlug: strin
     clinicalApplications: b.clinicalApplications,
     revisionNotes: b.revisionNotes,
     references: b.references,
+  };
+}
+
+/** A reference table the person can read now, for keeping on the device. */
+export async function offlineReference(sql: Sql, slug: string): Promise<OfflineReference | "locked" | null> {
+  const page = await loadReference(sql, slug);
+  if (!page) return null;
+  if (page.kind === "locked") return "locked";
+  const r = page.reference;
+  return {
+    id: r.id,
+    slug: r.slug,
+    category: r.category,
+    subcategory: r.subcategory,
+    title: r.title,
+    summary: r.summary,
+    population: r.population,
+    source: r.source,
+    reviewedOn: r.reviewedOn,
+    caution: r.caution,
+    isSample: r.isSample,
+    updatedAt: r.updatedAt,
+    entries: r.entries,
   };
 }
 

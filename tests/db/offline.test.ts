@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Driver, Sql } from "@/server/db/types";
 import { gradeCard } from "@/server/services/flashcards";
-import { applySyncItem, offlineDeck, offlineLesson } from "@/server/services/offline";
+import { applySyncItem, offlineDeck, offlineLesson, offlineReference } from "@/server/services/offline";
 import { as, createStudent, freshDb } from "../support/db";
 
 let driver: Driver;
@@ -50,6 +50,19 @@ describe("offline copies", () => {
     expect(deck && deck !== "locked" && deck.cards.length).toBeGreaterThan(0);
     expect(deck && deck !== "locked" && deck.cards.every((c) => c.due)).toBe(true);
     expect(await as(driver, student, (sql) => offlineDeck(sql, student, proDeck))).toBe("locked");
+  });
+});
+
+describe("offline reference tables", () => {
+  it("gives a free table with its entries, source and review status, and refuses a Pro table on a free account", async () => {
+    const copy = await as(driver, student, (sql) => offlineReference(sql, "adult-vital-signs"));
+    expect(copy).not.toBe("locked");
+    const table = copy && copy !== "locked" ? copy : null;
+    expect(table?.entries.length).toBeGreaterThan(3);
+    expect(table?.source).toMatch(/NurseAcademy/);
+    expect(table?.reviewedOn).toBeNull();
+    expect(await as(driver, student, (sql) => offlineReference(sql, "renal-function"))).toBe("locked");
+    expect(await as(driver, student, (sql) => offlineReference(sql, "no-such-table"))).toBeNull();
   });
 });
 

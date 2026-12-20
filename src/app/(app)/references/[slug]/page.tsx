@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Lock } from "lucide-react";
 import { z } from "zod";
 import { BookmarkButton } from "@/components/learn/bookmark-button";
+import { SaveReferenceOffline } from "@/components/offline/save-offline-button";
 import { ReferenceNotice } from "@/components/references/reference-notice";
 import { Badge, SampleBadge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
@@ -78,6 +79,7 @@ export default async function ReferencePage(props: PageProps<"/references/[slug]
         actions={<BookmarkButton kind="reference" refId={r.id} bookmarked={bookmarked} />}
       />
       <ReferenceNotice />
+      <SaveReferenceOffline id={r.id} slug={r.slug} />
 
       <Card>
         <CardBody className="space-y-5">

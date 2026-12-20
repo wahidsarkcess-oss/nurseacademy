@@ -283,14 +283,16 @@ export function weightBasedDose(input: {
 // ---------------------------------------------------------------------------
 // 7. Unit conversions
 // ---------------------------------------------------------------------------
+// Mass units share one base (micrograms), so body weight in kilograms or pounds
+// converts to grams and smaller units too.
 export const CONVERSION_UNITS = {
+  kg: { group: "mass", toBase: 1_000_000_000, label: "kilograms (kg)" },
+  lb: { group: "mass", toBase: 453_592_370, label: "pounds (lb)" },
   g: { group: "mass", toBase: 1_000_000, label: "grams (g)" },
   mg: { group: "mass", toBase: 1_000, label: "milligrams (mg)" },
   mcg: { group: "mass", toBase: 1, label: "micrograms (mcg)" },
   L: { group: "volume", toBase: 1_000, label: "litres (L)" },
   mL: { group: "volume", toBase: 1, label: "millilitres (mL)" },
-  kg: { group: "weight", toBase: 1_000, label: "kilograms (kg)" },
-  lb: { group: "weight", toBase: 453.59237, label: "pounds (lb)" },
 } as const;
 export type ConversionUnit = keyof typeof CONVERSION_UNITS;
 
@@ -322,7 +324,7 @@ export function convertUnits(input: { value: unknown; from: string; to: string }
       input.to === "mcg" || input.from === "mcg"
         ? ["Write 'micrograms' in full on charts. The abbreviations mcg and µg are easily misread."]
         : [],
-    explanation: "Moving to a smaller unit makes the number bigger (multiply); moving to a larger unit makes it smaller (divide). Each step between g, mg and mcg is a factor of 1000.",
+    explanation: "Moving to a smaller unit makes the number bigger (multiply); moving to a larger unit makes it smaller (divide). Each step between kg, g, mg and mcg is a factor of 1000, and 1 lb is 0.45359237 kg.",
   };
 }
 
@@ -439,4 +441,128 @@ export function percentage(input: { mode: "what_percent" | "percent_of"; a: unkn
     };
   }
   return { ok: false, errors: { mode: "Choose what you want to work out." } };
+}
+
+// ---------------------------------------------------------------------------
+// 11. Infusion dose rate (continuous infusions on a pump)
+// ---------------------------------------------------------------------------
+/**
+ * Dose-rate units for continuous infusions. `amount` is the unit the drug in
+ * the bag is measured in; `perKg` says whether the dose is per kilogram of
+ * body weight; `perMinutes` turns the dose into an hourly amount.
+ */
+export const DOSE_RATE_UNITS = {
+  "mcg/kg/min": { amount: "mcg", perKg: true, perMinute: true, label: "micrograms per kg per minute" },
+  "mcg/min": { amount: "mcg", perKg: false, perMinute: true, label: "micrograms per minute" },
+  "mcg/kg/h": { amount: "mcg", perKg: true, perMinute: false, label: "micrograms per kg per hour" },
+  "mg/kg/h": { amount: "mg", perKg: true, perMinute: false, label: "milligrams per kg per hour" },
+  "mg/h": { amount: "mg", perKg: false, perMinute: false, label: "milligrams per hour" },
+  "units/kg/h": { amount: "units", perKg: true, perMinute: false, label: "units per kg per hour" },
+  "units/h": { amount: "units", perKg: false, perMinute: false, label: "units per hour" },
+} as const;
+export type DoseRateUnit = keyof typeof DOSE_RATE_UNITS;
+
+/** Units the amount of drug in the bag or syringe can be given in. */
+export const BAG_AMOUNT_UNITS = ["mg", "mcg", "units"] as const;
+export type BagAmountUnit = (typeof BAG_AMOUNT_UNITS)[number];
+
+const MCG_PER: Record<"mg" | "mcg", number> = { mg: 1000, mcg: 1 };
+
+const HIGH_ALERT_WARNING =
+  "Continuous infusions such as insulin, heparin and vasoactive drugs are high-alert medicines. Check the prescription, the concentration on the label and the pump setting with a second qualified person, as your policy requires.";
+
+/**
+ * Works out a pump rate in mL/h from a prescribed dose rate ("rate" mode), or
+ * the dose a running pump is giving ("dose" mode). The drug's concentration
+ * comes from the amount in the bag or syringe and its total volume.
+ */
+export function infusionDoseRate(input: {
+  mode: "rate" | "dose";
+  doseUnit: string;
+  dose?: unknown;
+  rateMlH?: unknown;
+  weightKg?: unknown;
+  amount: unknown;
+  amountUnit: string;
+  volumeMl: unknown;
+}): CalcResult {
+  const errors: Record<string, string> = {};
+  const spec = DOSE_RATE_UNITS[input.doseUnit as DoseRateUnit];
+  if (!spec) errors.doseUnit = "Choose the dose unit.";
+  const amountUnit = (BAG_AMOUNT_UNITS as readonly string[]).includes(input.amountUnit) ? (input.amountUnit as BagAmountUnit) : null;
+  if (!amountUnit) errors.amountUnit = "Choose the unit of the drug in the bag or syringe.";
+  if (spec && amountUnit && (spec.amount === "units") !== (amountUnit === "units")) {
+    errors.amountUnit =
+      spec.amount === "units"
+        ? "The dose is in units, so enter the amount in the bag in units too."
+        : "The dose is by weight (mg or micrograms), so enter the amount in the bag in mg or micrograms too.";
+  }
+  const amount = read(errors, "amount", input.amount, { label: "amount of drug in the bag or syringe" });
+  const volume = read(errors, "volumeMl", input.volumeMl, { label: "total volume in mL", max: 5000 });
+  const weight = spec?.perKg ? read(errors, "weightKg", input.weightKg, { label: "weight in kilograms", max: 400 }) : null;
+  let value = NaN;
+  if (input.mode === "rate") value = read(errors, "dose", input.dose, { label: "prescribed dose" });
+  else if (input.mode === "dose") value = read(errors, "rateMlH", input.rateMlH, { label: "pump rate in mL/h", max: 2000 });
+  else errors.mode = "Choose what you want to work out.";
+  const f = fail(errors);
+  if (f) return f;
+
+  const s = spec!;
+  const bagUnit = amountUnit!;
+  // Concentration in the dose's own amount unit per mL (mcg, mg or units per mL).
+  const amountInDoseUnit = s.amount === "units" ? amount : (amount * MCG_PER[bagUnit as "mg" | "mcg"]) / MCG_PER[s.amount];
+  const concentration = amountInDoseUnit / volume;
+  const factor = (s.perKg ? weight! : 1) * (s.perMinute ? 60 : 1);
+  const weightText = s.perKg ? ` × ${fmt(weight!)} kg` : "";
+  const minuteText = s.perMinute ? " × 60 min/h" : "";
+  const warnings = [HIGH_ALERT_WARNING];
+  if (s.perKg && (weight! < 3 || weight! > 200)) warnings.push("Check the weight: it is outside the usual range, and was it measured in kilograms?");
+
+  const concentrationSteps = [
+    `Concentration = ${fmt(amount)} ${bagUnit} in ${fmt(volume)} mL` +
+      (s.amount !== "units" && bagUnit !== s.amount ? ` = ${fmt(amountInDoseUnit, 4)} ${s.amount} in ${fmt(volume)} mL` : ""),
+    `${fmt(amountInDoseUnit, 4)} ${s.amount} ÷ ${fmt(volume)} mL = ${fmt(concentration, 4)} ${s.amount}/mL`,
+  ];
+
+  if (input.mode === "rate") {
+    const hourly = value * factor;
+    const rate = hourly / concentration;
+    if (rate > 500) warnings.push("A pump rate above 500 mL/h is unusual for a continuous drug infusion. Check the dose unit, the weight and the concentration.");
+    if (rate < 0.1) warnings.push("The rate is under 0.1 mL/h, below what most pumps can deliver accurately. Check the figures, or whether a more dilute solution is used.");
+    return {
+      ok: true,
+      value: round(rate, 2),
+      unit: "mL/h",
+      display: `${fmt(rate, 2)} mL/h`,
+      formula: "Rate (mL/h) = Dose per hour ÷ Concentration (amount per mL)",
+      steps: [
+        ...concentrationSteps,
+        `Dose per hour = ${fmt(value)} ${input.doseUnit}${weightText}${minuteText} = ${fmt(hourly, 4)} ${s.amount}/h`,
+        `${fmt(hourly, 4)} ${s.amount}/h ÷ ${fmt(concentration, 4)} ${s.amount}/mL = ${fmt(rate, 4)} mL/h`,
+      ],
+      warnings,
+      explanation:
+        "First find how much drug is in each millilitre, then how much drug the patient needs each hour. Dividing the hourly dose by the amount in each millilitre gives the pump rate.",
+    };
+  }
+
+  const hourly = value * concentration;
+  const dose = hourly / factor;
+  return {
+    ok: true,
+    value: round(dose, 4),
+    unit: input.doseUnit,
+    display: `${fmt(dose, 3)} ${input.doseUnit}`,
+    formula: "Dose = (Rate (mL/h) × Concentration) ÷ (weight and minutes, if the dose unit uses them)",
+    steps: [
+      ...concentrationSteps,
+      `Drug per hour = ${fmt(value)} mL/h × ${fmt(concentration, 4)} ${s.amount}/mL = ${fmt(hourly, 4)} ${s.amount}/h`,
+      s.perKg || s.perMinute
+        ? `${fmt(hourly, 4)} ${s.amount}/h ÷ (${[s.perKg ? `${fmt(weight!)} kg` : "", s.perMinute ? "60 min/h" : ""].filter(Boolean).join(" × ")}) = ${fmt(dose, 4)} ${input.doseUnit}`
+        : `Dose = ${fmt(dose, 4)} ${input.doseUnit}`,
+    ],
+    warnings,
+    explanation:
+      "The pump rate times the amount of drug in each millilitre gives the drug per hour. Dividing by the weight (and by 60 for a per-minute dose) puts it in the prescribed unit, so you can compare it with the prescription.",
+  };
 }

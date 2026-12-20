@@ -1,4 +1,4 @@
-import type { OfflineDeck, OfflineLesson, SyncItem } from "./types";
+import type { OfflineDeck, OfflineLesson, OfflineReference, SyncItem } from "./types";
 
 /**
  * The device's offline copies, kept in IndexedDB, one database per account.
@@ -8,11 +8,14 @@ import type { OfflineDeck, OfflineLesson, SyncItem } from "./types";
  */
 const PREFIX = "nurseacademy-offline-";
 const USER_KEY = "na-offline-user";
-const STORES = ["lessons", "decks", "queue"] as const;
+// Version 2 added reference tables. Opening an older database adds the new store and keeps the rest.
+const DB_VERSION = 2;
+const STORES = ["lessons", "decks", "references", "queue"] as const;
 type StoreName = (typeof STORES)[number];
 
 export type SavedLesson = OfflineLesson & { savedAt: string; completedOffline?: boolean };
 export type SavedDeck = OfflineDeck & { savedAt: string };
+export type SavedReference = OfflineReference & { savedAt: string };
 export type QueuedItem = SyncItem & { queuedAt: string };
 
 export function offlineSupported(): boolean {
@@ -37,7 +40,7 @@ export function offlineUserId(): string | null {
 
 function openDb(userId: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(PREFIX + userId, 1);
+    const req = indexedDB.open(PREFIX + userId, DB_VERSION);
     req.onupgradeneeded = () => {
       for (const name of STORES) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name, { keyPath: "id" });
     };
@@ -77,6 +80,11 @@ export const listDecks = (userId: string) => all<SavedDeck>(userId, "decks");
 export const getDeck = (userId: string, id: string) => one<SavedDeck>(userId, "decks", id);
 export const saveDeck = (userId: string, deck: SavedDeck) => put(userId, "decks", deck);
 export const deleteDeck = (userId: string, id: string) => remove(userId, "decks", id);
+
+export const listReferences = (userId: string) => all<SavedReference>(userId, "references");
+export const getReference = (userId: string, id: string) => one<SavedReference>(userId, "references", id);
+export const saveReference = (userId: string, reference: SavedReference) => put(userId, "references", reference);
+export const deleteReference = (userId: string, id: string) => remove(userId, "references", id);
 
 export const listQueue = (userId: string) => all<QueuedItem>(userId, "queue").then((items) => items.sort((a, b) => a.at.localeCompare(b.at)));
 export const enqueue = (userId: string, item: SyncItem) => put(userId, "queue", { ...item, queuedAt: new Date().toISOString() });

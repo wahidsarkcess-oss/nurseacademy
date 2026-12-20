@@ -27,6 +27,22 @@ export type OfflineDeck = {
   cards: { id: string; front: string; back: string; due: boolean }[];
 };
 
+export type OfflineReference = {
+  id: string;
+  slug: string;
+  category: "vital_signs" | "laboratory" | "terminology" | "medication";
+  subcategory: string;
+  title: string;
+  summary: string;
+  population: string;
+  source: string;
+  reviewedOn: string | null;
+  caution: string;
+  isSample: boolean;
+  updatedAt: string;
+  entries: { name: string; value: string; unit?: string; note?: string }[];
+};
+
 export const OFFLINE_GRADES = ["again", "hard", "good", "easy"] as const;
 
 export type SyncItem =

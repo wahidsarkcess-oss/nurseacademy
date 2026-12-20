@@ -8,17 +8,20 @@ import {
   clearOtherAccounts,
   deleteDeck,
   deleteLesson,
+  deleteReference,
   listDecks,
   listLessons,
+  listReferences,
   listQueue,
   offlineSupported,
   offlineUserId,
   rememberOfflineUser,
   saveDeck,
   saveLesson,
+  saveReference,
   syncQueue,
 } from "@/lib/offline/store";
-import type { OfflineDeck, OfflineLesson } from "@/lib/offline/types";
+import type { OfflineDeck, OfflineLesson, OfflineReference } from "@/lib/offline/types";
 
 type OfflineState = {
   userId: string;
@@ -42,7 +45,7 @@ const REFRESH_KEY = "na-offline-refreshed";
 const REFRESH_EVERY_MS = 12 * 60 * 60 * 1000;
 
 /**
- * Re-downloads every saved lesson and deck, so offline copies stay current and anything
+ * Re-downloads every saved lesson, deck and reference table, so offline copies stay current and anything
  * the person can no longer open (for example after a plan ends) is removed from the device.
  */
 async function refreshSavedCopies(userId: string): Promise<void> {
@@ -63,6 +66,15 @@ async function refreshSavedCopies(userId: string): Promise<void> {
     else if (res.ok) {
       const body = (await res.json()) as { deck: OfflineDeck };
       await saveDeck(userId, { ...body.deck, savedAt: now });
+    }
+  }
+  for (const reference of await listReferences(userId)) {
+    const res = await fetch(`/api/offline/reference?slug=${encodeURIComponent(reference.slug)}`, { credentials: "same-origin" });
+    if (res.status === 401) return;
+    if (res.status === 403 || res.status === 404) await deleteReference(userId, reference.id);
+    else if (res.ok) {
+      const body = (await res.json()) as { reference: OfflineReference };
+      await saveReference(userId, { ...body.reference, savedAt: now });
     }
   }
 }

@@ -86,3 +86,50 @@ describe("offline store on the device", () => {
     expect(await store.syncQueue(A)).toEqual({ sent: 0, remaining: 1, failed: true });
   });
 });
+
+describe("offline reference tables on the device", () => {
+  const reference = (id: string) => ({
+    id,
+    slug: "adult-vital-signs",
+    category: "vital_signs" as const,
+    subcategory: "Adults",
+    title: "Adult vital signs at rest",
+    summary: "",
+    population: "Adults",
+    source: "Sample",
+    reviewedOn: null,
+    caution: "",
+    isSample: true,
+    updatedAt: new Date().toISOString(),
+    entries: [{ name: "Pulse", value: "60 to 100", unit: "beats/min" }],
+    savedAt: new Date().toISOString(),
+  });
+  const C = "33333333-3333-4333-8333-333333333333";
+
+  it("adds the reference store to a database made by the earlier version, keeping saved lessons", async () => {
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open(`nurseacademy-offline-${C}`, 1);
+      req.onupgradeneeded = () => {
+        for (const name of ["lessons", "decks", "queue"]) req.result.createObjectStore(name, { keyPath: "id" });
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction("lessons", "readwrite");
+        tx.objectStore("lessons").put(lesson("old-lesson"));
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+      req.onerror = () => reject(req.error);
+    });
+
+    await store.saveReference(C, reference("ref-1"));
+    expect((await store.listReferences(C)).map((r) => r.id)).toEqual(["ref-1"]);
+    expect((await store.getReference(C, "ref-1"))?.entries[0].value).toBe("60 to 100");
+    expect((await store.listLessons(C)).map((l) => l.id)).toEqual(["old-lesson"]);
+    await store.deleteReference(C, "ref-1");
+    expect(await store.listReferences(C)).toEqual([]);
+  });
+});

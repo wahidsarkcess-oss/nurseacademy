@@ -110,7 +110,8 @@ So that a missed setting can never turn a live site into the demo, the app refus
 
 ## Nursing calculators
 
-- `/calculators` has ten calculators: tablet dose, liquid medication, IV flow rate (mL/hour), drops per minute, infusion duration, weight-based dose (with an optional maximum single dose), unit conversions, fluid balance, BMI and percentage.
+- `/calculators` has eleven calculators: tablet dose, liquid medication, IV flow rate (mL/hour), drops per minute, infusion duration, drug infusion rate (a prescribed dose in micrograms or mg per kg per minute or hour, or units per hour, to a pump rate in mL/hour, and back), weight-based dose (with an optional maximum single dose), unit conversions (kilograms, pounds, grams, milligrams, micrograms, litres and millilitres), fluid balance, BMI and percentage.
+- The same calculators open at `/tools/calculators` without signing in, and work with no connection once the device has opened that page online (the service worker keeps it, as it keeps the offline page). The page is built once at deploy time, holds no personal data, and every calculation runs on the device.
 - Every input is validated, impossible values are refused with a message, and nothing divides by zero. Each result shows the formula, the working steps, the answer with its unit and a short explanation.
 - Drop factors are configurable: pick 10, 15, 20 or 60 drops/mL or enter the factor printed on your giving set. Formulas are labelled as standard textbook formulas; institutions may set different rounding or methods.
 - A prominent warning says that every medication calculation must be independently checked before clinical use. The formulas live in `src/lib/calculators/` with their own unit tests.
@@ -160,8 +161,8 @@ Pages check roles on the server, and the database checks them again with Row Lev
 
 NurseAcademy can be installed from the browser (Add to home screen or Install app) and works without a connection for what has been saved on the device.
 
-- On a lesson or flashcard deck, **Save for offline** keeps a copy on this device. Saved items say *Available offline* with the time they were saved, and **Saved for offline** in the profile menu lists them all.
-- With no connection, the app opens a lighter offline page: read saved lessons, mark them complete, and review saved flashcard decks. A banner shows when you're offline and how many changes are waiting.
+- On a lesson, flashcard deck or reference table, **Save for offline** keeps a copy on this device. Saved items say *Available offline* with the time they were saved, and **Saved for offline** in the profile menu lists them all.
+- With no connection, the app opens a lighter offline page: read saved lessons and reference tables, mark lessons complete, review saved flashcard decks, and open the calculators. A banner shows when you're offline and how many changes are waiting.
 - When the connection returns, the waiting work is sent and checked again on the server. A lesson completed twice counts once; if a card was reviewed later on another device, the newer review wins; work older than 30 days isn't applied.
 - Saved copies are refreshed twice a day while online, removed if you lose access (for example when a Pro plan ends), removed after 30 days without a refresh, and deleted from the device when you sign out or another account signs in.
 - Practice exams, the AI tutor and notes need a connection. Exams aren't saved on the device because that would expose answer keys.

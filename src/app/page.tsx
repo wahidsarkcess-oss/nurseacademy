@@ -56,6 +56,9 @@ export default async function Home() {
               <LinkButton href="/login" variant="secondary" size="lg">
                 {isDemoMode() ? "Try a demo account" : "Sign in"}
               </LinkButton>
+              <LinkButton href="/tools/calculators" variant="ghost" size="lg" className="text-white hover:bg-navy-800">
+                Nursing calculators, no sign-in
+              </LinkButton>
             </div>
           </div>
         </section>

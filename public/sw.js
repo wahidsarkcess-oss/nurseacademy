@@ -1,36 +1,42 @@
 /*
  * NurseAcademy service worker.
  *
- * What it keeps: the app's own static files (scripts, styles, fonts, icons) and the
- * offline page, which holds no personal data. It never stores signed-in pages, API
+ * What it keeps: the app's own static files (scripts, styles, fonts, icons), the
+ * offline page and the offline calculators page. Those pages are built once at
+ * deploy time and hold no personal data. It never stores signed-in pages, API
  * answers or anything else that belongs to one person. Lessons and flashcards that a
  * person saves for offline use are kept by the page itself in that person's IndexedDB
  * store, and are deleted when they sign out.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `na-shell-${VERSION}`;
 const STATIC_CACHE = `na-static-${VERSION}`;
 const OFFLINE_URL = "/offline";
-const SHELL_FILES = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CALCULATORS_URL = "/tools/calculators";
+// Pages kept whole, with every static file they refer to.
+const SHELL_PAGES = [OFFLINE_URL, CALCULATORS_URL];
+const SHELL_FILES = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 function isStaticAsset(url) {
   return url.origin === self.location.origin && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/"));
 }
 
-/** Fetches the offline page and every static file it refers to, so it opens with no connection. */
+/** Fetches the offline pages and every static file they refer to, so they open with no connection. */
 async function cacheShell() {
   const shell = await caches.open(SHELL_CACHE);
   const statics = await caches.open(STATIC_CACHE);
-  const page = await fetch(OFFLINE_URL, { cache: "no-store", credentials: "omit" });
-  if (!page.ok) throw new Error("offline page unavailable");
-  const html = await page.clone().text();
-  await shell.put(OFFLINE_URL, page);
-  for (const path of SHELL_FILES.slice(1)) {
+  const assets = new Set();
+  for (const path of SHELL_PAGES) {
+    const page = await fetch(path, { cache: "no-store", credentials: "omit" });
+    if (!page.ok) throw new Error(`${path} unavailable`);
+    const html = await page.clone().text();
+    await shell.put(path, page);
+    for (const match of html.matchAll(/["'(](\/_next\/static\/[^"'()\s]+)/g)) assets.add(match[1].replace(/\\u0026/g, "&"));
+  }
+  for (const path of SHELL_FILES) {
     const res = await fetch(path, { cache: "no-store", credentials: "omit" });
     if (res.ok) await shell.put(path, res);
   }
-  const assets = new Set();
-  for (const match of html.matchAll(/["'(](\/_next\/static\/[^"'()\s]+)/g)) assets.add(match[1].replace(/\\u0026/g, "&"));
   for (const asset of assets) {
     if (await statics.match(asset)) continue;
     const res = await fetch(asset, { credentials: "omit" });
@@ -79,10 +85,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Pages always come from the network. With no connection, show the offline page.
+  // Pages always come from the network. With no connection, show the offline
+  // calculators for their own address and the offline page for any other.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () => {
+        if (url.pathname === CALCULATORS_URL || url.pathname === `${CALCULATORS_URL}/`) {
+          const calculators = await caches.match(CALCULATORS_URL);
+          if (calculators) return calculators;
+        }
         const offline = await caches.match(OFFLINE_URL);
         return offline || new Response("You are offline.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
       }),

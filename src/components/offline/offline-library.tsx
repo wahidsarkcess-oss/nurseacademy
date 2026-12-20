@@ -1,19 +1,21 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Check, CloudOff, Layers, Trash2, Wifi } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookOpen, Calculator, Check, CloudOff, Layers, Table2, Trash2, Wifi } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Brand } from "@/components/shell/brand";
-import { SampleBadge } from "@/components/ui/badge";
+import { Badge, SampleBadge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import {
   deleteDeck,
   deleteLesson,
+  deleteReference,
   enqueue,
   listDecks,
   listLessons,
   listQueue,
+  listReferences,
   newItemId,
   offlineSupported,
   offlineUserId,
@@ -21,11 +23,12 @@ import {
   saveLesson,
   type SavedDeck,
   type SavedLesson,
+  type SavedReference,
 } from "@/lib/offline/store";
 import { MAX_OFFLINE_AGE_DAYS, OFFLINE_GRADES } from "@/lib/offline/types";
 
-type View = { kind: "list" } | { kind: "lesson"; id: string } | { kind: "deck"; id: string };
-type Loaded = { userId: string | null; lessons: SavedLesson[]; decks: SavedDeck[]; pending: number };
+type View = { kind: "list" } | { kind: "lesson"; id: string } | { kind: "deck"; id: string } | { kind: "reference"; id: string };
+type Loaded = { userId: string | null; lessons: SavedLesson[]; decks: SavedDeck[]; references: SavedReference[]; pending: number };
 
 const MAX_AGE_MS = MAX_OFFLINE_AGE_DAYS * 24 * 60 * 60 * 1000;
 
@@ -57,6 +60,11 @@ function viewForPath(path: string, data: Loaded): View | null {
     const hit = data.lessons.find((l) => l.subject.slug === lesson[1] && l.slug === lesson[2]);
     return hit ? { kind: "lesson", id: hit.id } : null;
   }
+  const reference = path.match(/^\/references\/([a-z0-9-]+)\/?$/);
+  if (reference) {
+    const hit = data.references.find((r) => r.slug === reference[1]);
+    return hit ? { kind: "reference", id: hit.id } : null;
+  }
   const deck = path.match(/^\/flashcards\/([0-9a-f-]{36})(\/study)?\/?$/);
   if (deck) {
     const hit = data.decks.find((d) => d.id === deck[1]);
@@ -74,7 +82,7 @@ export function OfflineLibrary() {
 
   const load = useCallback(async (): Promise<Loaded> => {
     const userId = offlineSupported() ? offlineUserId() : null;
-    if (!userId) return { userId: null, lessons: [], decks: [], pending: 0 };
+    if (!userId) return { userId: null, lessons: [], decks: [], references: [], pending: 0 };
     // Copies that haven't been refreshed for a long time are removed, so old or withdrawn content doesn't linger.
     const now = Date.now();
     const lessons: SavedLesson[] = [];
@@ -87,9 +95,15 @@ export function OfflineLibrary() {
       if (now - Date.parse(d.savedAt) > MAX_AGE_MS) await deleteDeck(userId, d.id);
       else decks.push(d);
     }
+    const references: SavedReference[] = [];
+    for (const r of await listReferences(userId)) {
+      if (now - Date.parse(r.savedAt) > MAX_AGE_MS) await deleteReference(userId, r.id);
+      else references.push(r);
+    }
     lessons.sort((a, b) => a.subject.title.localeCompare(b.subject.title) || a.title.localeCompare(b.title));
     decks.sort((a, b) => a.title.localeCompare(b.title));
-    return { userId, lessons, decks, pending: (await listQueue(userId)).length };
+    references.sort((a, b) => a.title.localeCompare(b.title));
+    return { userId, lessons, decks, references, pending: (await listQueue(userId)).length };
   }, []);
 
   const reload = useCallback(async () => setData(await load()), [load]);
@@ -110,7 +124,7 @@ export function OfflineLibrary() {
           }
         }
       })
-      .catch(() => !cancelled && setData({ userId: null, lessons: [], decks: [], pending: 0 }));
+      .catch(() => !cancelled && setData({ userId: null, lessons: [], decks: [], references: [], pending: 0 }));
     return () => {
       cancelled = true;
     };
@@ -118,6 +132,7 @@ export function OfflineLibrary() {
 
   const lesson = view.kind === "lesson" ? data?.lessons.find((l) => l.id === view.id) : undefined;
   const deck = view.kind === "deck" ? data?.decks.find((d) => d.id === view.id) : undefined;
+  const reference = view.kind === "reference" ? data?.references.find((r) => r.id === view.id) : undefined;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -141,7 +156,7 @@ export function OfflineLibrary() {
           </div>
         ) : (
           <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            You&apos;re offline. Only lessons and flashcard decks saved on this device can be opened.
+            You&apos;re offline. Only lessons, flashcard decks and reference tables saved on this device can be opened, plus the calculators.
             {data && data.pending > 0 ? ` ${data.pending} offline ${data.pending === 1 ? "change is" : "changes are"} waiting and will be sent when you reconnect and open NurseAcademy.` : ""}
           </p>
         )}
@@ -157,6 +172,8 @@ export function OfflineLibrary() {
           <OfflineLessonView userId={data.userId} lesson={lesson} onBack={() => setView({ kind: "list" })} onChanged={reload} />
         ) : view.kind === "deck" && deck && data.userId ? (
           <OfflineDeckReview userId={data.userId} deck={deck} onBack={() => setView({ kind: "list" })} onChanged={reload} />
+        ) : view.kind === "reference" && reference && data.userId ? (
+          <OfflineReferenceView userId={data.userId} reference={reference} onBack={() => setView({ kind: "list" })} onChanged={reload} />
         ) : (
           <SavedList data={data} open={setView} />
         )}
@@ -165,19 +182,37 @@ export function OfflineLibrary() {
   );
 }
 
+function CalculatorsLink() {
+  return (
+    <a
+      href="/tools/calculators"
+      className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-navy-900 hover:bg-slate-50"
+    >
+      <Calculator className="size-5 text-teal-600" aria-hidden />
+      <span>
+        <span className="block font-medium">Nursing calculators</span>
+        <span className="block text-xs text-slate-500">Work without a connection once this device has opened them online.</span>
+      </span>
+    </a>
+  );
+}
+
 function SavedList({ data, open }: { data: Loaded; open: (v: View) => void }) {
-  if (!data.userId || (data.lessons.length === 0 && data.decks.length === 0)) {
+  if (!data.userId || (data.lessons.length === 0 && data.decks.length === 0 && data.references.length === 0)) {
     return (
-      <Card>
+      <div className="space-y-4">
+        <CalculatorsLink />
+        <Card>
         <CardBody className="space-y-2 text-sm text-slate-700">
           <h1 className="text-lg font-semibold text-navy-900">Nothing is saved on this device yet</h1>
           <p>
-            While you&apos;re online, open a lesson or a flashcard deck and choose <strong>Save for offline</strong>. It will then be listed here and open
-            without a connection.
+            While you&apos;re online, open a lesson, a flashcard deck or a reference table and choose <strong>Save for offline</strong>. It will then be
+            listed here and open without a connection.
           </p>
           <p className="text-slate-500">Practice exams, the AI tutor and your notes need a connection, so they aren&apos;t saved on the device.</p>
         </CardBody>
       </Card>
+      </div>
     );
   }
   return (
@@ -189,6 +224,7 @@ function SavedList({ data, open }: { data: Loaded; open: (v: View) => void }) {
           when you sign out.
         </p>
       </div>
+      <CalculatorsLink />
       <Card>
         <CardHeader title={`Lessons (${data.lessons.length})`} icon={<BookOpen className="size-5" aria-hidden />} />
         <CardBody>
@@ -236,6 +272,97 @@ function SavedList({ data, open }: { data: Loaded; open: (v: View) => void }) {
           )}
         </CardBody>
       </Card>
+      <Card>
+        <CardHeader title={`Reference tables (${data.references.length})`} icon={<Table2 className="size-5" aria-hidden />} />
+        <CardBody>
+          {data.references.length === 0 ? (
+            <p className="text-sm text-slate-500">No reference tables saved.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {data.references.map((r) => (
+                <li key={r.id}>
+                  <button type="button" onClick={() => open({ kind: "reference", id: r.id })} className="flex w-full items-start justify-between gap-3 py-3 text-left hover:bg-slate-50">
+                    <span>
+                      <span className="block text-sm font-medium text-navy-900">{r.title}</span>
+                      <span className="block text-xs text-slate-500">
+                        {r.subcategory} · saved {formatDateTime(r.savedAt)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+function OfflineReferenceView({
+  userId,
+  reference: r,
+  onBack,
+  onChanged,
+}: {
+  userId: string;
+  reference: SavedReference;
+  onBack: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const hasUnits = r.entries.some((e) => e.unit);
+  const hasNotes = r.entries.some((e) => e.note);
+  async function remove() {
+    await deleteReference(userId, r.id);
+    await onChanged();
+    onBack();
+  }
+  return (
+    <div className="space-y-5">
+      <BackButton onBack={onBack} />
+      <div>
+        <h1 className="text-2xl font-semibold text-navy-900">{r.title}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>{r.subcategory}</span>
+          {r.isSample ? <SampleBadge /> : null}
+          {r.reviewedOn ? <span>Reviewed {formatDate(r.reviewedOn)}</span> : <Badge tone="amber">Not yet reviewed</Badge>}
+          <span>Saved {formatDateTime(r.savedAt)}</span>
+        </div>
+      </div>
+      <Card>
+        <CardBody className="space-y-4">
+          <p className="text-sm text-slate-700">{r.summary}</p>
+          <p className="text-xs text-slate-500">
+            Population: {r.population || "Not stated"} · Source: {r.source || "Not stated"}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[28rem] text-left text-sm">
+              <caption className="sr-only">{r.title}</caption>
+              <tbody className="divide-y divide-slate-100">
+                {r.entries.map((e, i) => (
+                  <tr key={i} className="align-top">
+                    <th scope="row" className="py-2 pr-4 font-medium text-navy-900">
+                      {e.name}
+                    </th>
+                    <td className="py-2 pr-4 text-slate-800">{e.value}</td>
+                    {hasUnits ? <td className="py-2 pr-4 whitespace-nowrap text-slate-700">{e.unit ?? ""}</td> : null}
+                    {hasNotes ? <td className="py-2 text-slate-600">{e.note ?? ""}</td> : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {r.caution ? (
+            <p className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {r.caution}
+            </p>
+          ) : null}
+        </CardBody>
+      </Card>
+      <Button variant="ghost" size="sm" onClick={() => void remove()} icon={<Trash2 className="size-4" aria-hidden />}>
+        Remove from this device
+      </Button>
     </div>
   );
 }

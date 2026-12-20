@@ -4,6 +4,7 @@ import {
   convertUnits,
   dropsPerMinute,
   fluidBalance,
+  infusionDoseRate,
   infusionDuration,
   ivFlowRate,
   liquidDose,
@@ -122,5 +123,54 @@ describe("nursing calculators", () => {
   it("works out percentages both ways", () => {
     expect(ok(percentage({ mode: "what_percent", a: 45, b: 60 })).value).toBe(75);
     expect(ok(percentage({ mode: "percent_of", a: 5, b: 500 })).value).toBe(25);
+  });
+});
+
+describe("infusion dose rate", () => {
+  it("works out a pump rate from a weight-based dose per minute", () => {
+    // 5 micrograms/kg/min for 70 kg with 400 mg in 250 mL: 1600 mcg/mL; 21,000 mcg/h; 13.125 mL/h.
+    const r = ok(infusionDoseRate({ mode: "rate", doseUnit: "mcg/kg/min", dose: 5, weightKg: 70, amount: 400, amountUnit: "mg", volumeMl: 250 }));
+    expect(r.value).toBe(13.13);
+    expect(r.unit).toBe("mL/h");
+    expect(r.steps.join(" ")).toContain("1,600 mcg/mL");
+    expect(r.warnings[0]).toMatch(/high-alert/);
+  });
+
+  it("works out a pump rate for units per hour", () => {
+    expect(ok(infusionDoseRate({ mode: "rate", doseUnit: "units/h", dose: 1000, amount: 25000, amountUnit: "units", volumeMl: 500 })).value).toBe(20);
+    expect(ok(infusionDoseRate({ mode: "rate", doseUnit: "units/h", dose: 6, amount: 50, amountUnit: "units", volumeMl: 50 })).value).toBe(6);
+    expect(ok(infusionDoseRate({ mode: "rate", doseUnit: "units/kg/h", dose: 18, weightKg: 80, amount: 25000, amountUnit: "units", volumeMl: 500 })).value).toBe(28.8);
+  });
+
+  it("works out mg per hour with micrograms in the bag", () => {
+    // 2 mg/h with 50,000 micrograms (50 mg) in 50 mL: 1 mg/mL, so 2 mL/h.
+    expect(ok(infusionDoseRate({ mode: "rate", doseUnit: "mg/h", dose: 2, amount: 50000, amountUnit: "mcg", volumeMl: 50 })).value).toBe(2);
+  });
+
+  it("works back from a running rate to the dose", () => {
+    const r = ok(infusionDoseRate({ mode: "dose", doseUnit: "mcg/kg/min", rateMlH: 13.125, weightKg: 70, amount: 400, amountUnit: "mg", volumeMl: 250 }));
+    expect(r.value).toBeCloseTo(5, 4);
+    expect(ok(infusionDoseRate({ mode: "dose", doseUnit: "units/h", rateMlH: 20, amount: 25000, amountUnit: "units", volumeMl: 500 })).value).toBe(1000);
+  });
+
+  it("refuses mixed units, a missing weight and impossible values", () => {
+    expect(errs(infusionDoseRate({ mode: "rate", doseUnit: "units/h", dose: 5, amount: 50, amountUnit: "mg", volumeMl: 50 })).amountUnit).toMatch(/units/);
+    expect(errs(infusionDoseRate({ mode: "rate", doseUnit: "mcg/kg/min", dose: 5, amount: 400, amountUnit: "units", volumeMl: 250 })).amountUnit).toBeDefined();
+    expect(errs(infusionDoseRate({ mode: "rate", doseUnit: "mcg/kg/min", dose: 5, amount: 400, amountUnit: "mg", volumeMl: 250 })).weightKg).toBeDefined();
+    expect(errs(infusionDoseRate({ mode: "rate", doseUnit: "mg/h", dose: 2, amount: 50, amountUnit: "mg", volumeMl: 0 })).volumeMl).toBeDefined();
+    expect(errs(infusionDoseRate({ mode: "rate", doseUnit: "per fortnight", dose: 2, amount: 50, amountUnit: "mg", volumeMl: 50 })).doseUnit).toBeDefined();
+  });
+
+  it("flags unusually high pump rates", () => {
+    const r = ok(infusionDoseRate({ mode: "rate", doseUnit: "mg/h", dose: 600, amount: 50, amountUnit: "mg", volumeMl: 50 }));
+    expect(r.warnings.some((w) => /500 mL\/h/.test(w))).toBe(true);
+  });
+});
+
+describe("unit conversion between body weight and smaller units", () => {
+  it("converts kilograms and pounds to grams", () => {
+    expect(ok(convertUnits({ value: 3.2, from: "kg", to: "g" })).value).toBe(3200);
+    expect(ok(convertUnits({ value: 1, from: "lb", to: "g" })).value).toBeCloseTo(453.592, 3);
+    expect(ok(convertUnits({ value: 2500, from: "g", to: "kg" })).value).toBe(2.5);
   });
 });

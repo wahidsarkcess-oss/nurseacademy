@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Field, FormAlert, Input, Select } from "@/components/ui/form";
 import {
+  BAG_AMOUNT_UNITS,
   bmi,
   CONVERSION_UNITS,
   convertUnits,
+  DOSE_RATE_UNITS,
   dropsPerMinute,
   fluidBalance,
+  infusionDoseRate,
   infusionDuration,
   ivFlowRate,
   liquidDose,
@@ -20,9 +23,10 @@ import {
   weightBasedDose,
   type CalcResult,
   type ConversionUnit,
+  type DoseRateUnit,
 } from "@/lib/calculators";
 
-type CalcId = "tablet" | "liquid" | "flow" | "drops" | "duration" | "weight" | "convert" | "fluid" | "bmi" | "percent";
+type CalcId = "tablet" | "liquid" | "flow" | "drops" | "duration" | "infusion" | "weight" | "convert" | "fluid" | "bmi" | "percent";
 
 const CALCS: { id: CalcId; name: string; kind: "Medication" | "IV and fluids" | "General" }[] = [
   { id: "tablet", name: "Tablet dose", kind: "Medication" },
@@ -31,6 +35,7 @@ const CALCS: { id: CalcId; name: string; kind: "Medication" | "IV and fluids" | 
   { id: "flow", name: "IV flow rate (mL/h)", kind: "IV and fluids" },
   { id: "drops", name: "Drops per minute", kind: "IV and fluids" },
   { id: "duration", name: "Infusion duration", kind: "IV and fluids" },
+  { id: "infusion", name: "Drug infusion rate (dose to mL/h)", kind: "IV and fluids" },
   { id: "fluid", name: "Fluid balance", kind: "IV and fluids" },
   { id: "convert", name: "Unit conversion", kind: "General" },
   { id: "bmi", name: "BMI", kind: "General" },
@@ -38,7 +43,16 @@ const CALCS: { id: CalcId; name: string; kind: "Medication" | "IV and fluids" | 
 ];
 
 const DOSE_UNITS = ["mg", "g", "micrograms", "units", "mmol"];
-const DEFAULTS: Record<string, string> = { doseUnit: "mg", dropFactor: "20", from: "mg", to: "mcg", mode: "what_percent" };
+const DEFAULTS: Record<string, string> = {
+  doseUnit: "mg",
+  dropFactor: "20",
+  from: "mg",
+  to: "mcg",
+  mode: "what_percent",
+  infusionMode: "rate",
+  doseRateUnit: "mcg/kg/min",
+  amountUnit: "mg",
+};
 
 function NumberInput({
   id, label, value, onChange, error, unit, hint,
@@ -127,6 +141,17 @@ export function CalculatorPanel() {
         case "flow": return ivFlowRate({ volume: v.volume, hours: v.hours, minutes: v.minutes });
         case "drops": return dropsPerMinute({ volume: v.volume, minutes: v.minutesTotal, dropFactor: v.dropFactor });
         case "duration": return infusionDuration({ volume: v.volume, rate: v.rate });
+        case "infusion":
+          return infusionDoseRate({
+            mode: v.infusionMode === "dose" ? "dose" : "rate",
+            doseUnit: v.doseRateUnit ?? "",
+            dose: v.dose,
+            rateMlH: v.rateMlH,
+            weightKg: v.weightKg,
+            amount: v.amount,
+            amountUnit: v.amountUnit ?? "",
+            volumeMl: v.volumeMl,
+          });
         case "fluid": return fluidBalance({ intake, output });
         case "convert": return convertUnits({ value: v.value, from: v.from ?? "", to: v.to ?? "" });
         case "bmi": return bmi({ weightKg: v.weightKg, heightCm: v.heightCm });
@@ -242,6 +267,46 @@ export function CalculatorPanel() {
       <>
         <NumberInput id="volume" label="Volume to infuse" value={v.volume ?? ""} onChange={set("volume")} error={err("volume")} unit="mL" />
         <NumberInput id="rate" label="Rate" value={v.rate ?? ""} onChange={set("rate")} error={err("rate")} unit="mL/h" />
+      </>
+    ),
+    infusion: (
+      <>
+        <Field label="What do you want to work out?" htmlFor="infusion-mode">
+          <Select id="infusion-mode" value={v.infusionMode} onChange={(e) => set("infusionMode")(e.target.value)}>
+            <option value="rate">The pump rate (mL/h) for a prescribed dose</option>
+            <option value="dose">The dose a running pump is giving</option>
+          </Select>
+        </Field>
+        <Field label="Dose unit" htmlFor="dose-rate-unit" hint="As written on the prescription.">
+          <Select id="dose-rate-unit" value={v.doseRateUnit} onChange={(e) => set("doseRateUnit")(e.target.value)}>
+            {(Object.keys(DOSE_RATE_UNITS) as DoseRateUnit[]).map((u) => (
+              <option key={u} value={u}>
+                {u} ({DOSE_RATE_UNITS[u].label})
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {v.infusionMode === "dose" ? (
+          <NumberInput id="rateMlH" label="Pump rate" value={v.rateMlH ?? ""} onChange={set("rateMlH")} error={err("rateMlH")} unit="mL/h" />
+        ) : (
+          <NumberInput id="dose" label="Prescribed dose" value={v.dose ?? ""} onChange={set("dose")} error={err("dose")} unit={v.doseRateUnit} />
+        )}
+        {DOSE_RATE_UNITS[v.doseRateUnit as DoseRateUnit]?.perKg ? (
+          <NumberInput id="weightKg" label="Weight" value={v.weightKg ?? ""} onChange={set("weightKg")} error={err("weightKg")} unit="kg" />
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+          <NumberInput id="amount" label="Amount of drug in the bag or syringe" value={v.amount ?? ""} onChange={set("amount")} error={err("amount")} />
+          <Field label="Unit" htmlFor="amount-unit" error={err("amountUnit")}>
+            <Select id="amount-unit" value={v.amountUnit} onChange={(e) => set("amountUnit")(e.target.value)}>
+              {BAG_AMOUNT_UNITS.map((u) => (
+                <option key={u} value={u}>
+                  {u === "mcg" ? "micrograms" : u}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <NumberInput id="volumeMl" label="Total volume of the bag or syringe" value={v.volumeMl ?? ""} onChange={set("volumeMl")} error={err("volumeMl")} unit="mL" hint="For example 400 mg in 250 mL: enter 400 mg above and 250 here." />
       </>
     ),
     fluid: (
