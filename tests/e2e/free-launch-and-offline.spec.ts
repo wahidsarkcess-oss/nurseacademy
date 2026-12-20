@@ -19,11 +19,11 @@ async function setFreeForEveryone(browser: Browser, on: boolean) {
     if (on && (await turnOn.isVisible())) {
       await turnOn.click();
       await page.getByRole("dialog").getByRole("button", { name: "Make everything free" }).click();
-      await expect(page.getByText("On: everything is free")).toBeVisible();
+      await expect(page.getByRole("main").getByText("On: everything is free")).toBeVisible();
     } else if (!on && (await turnOff.isVisible())) {
       await turnOff.click();
       await page.getByRole("dialog").getByRole("button", { name: "Turn it off" }).click();
-      await expect(page.getByText("Off: plans apply")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Off: plans apply")).toBeVisible();
     }
   } finally {
     await context.close();
@@ -67,9 +67,9 @@ test.describe("reference tables offline", () => {
     const save = page.getByRole("button", { name: "Save table for offline" });
     await expect(save).toBeVisible();
     await save.click();
-    await expect(page.getByText("Available offline")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Available offline")).toBeVisible();
     await page.goto("/offline");
-    await expect(page.getByText("Reference tables (1)")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Reference tables (1)")).toBeVisible();
     await expect(page.getByRole("link", { name: /Nursing calculators/ })).toBeVisible();
   });
 });
@@ -80,9 +80,9 @@ test.describe("protocol lessons", () => {
   test("the anaphylaxis lesson gives the adrenaline dose and cites its sources", async ({ page }) => {
     await page.goto("/learn/emergency-nursing/anaphylaxis-emergency-treatment");
     await expect(page.getByRole("heading", { level: 1, name: /Anaphylaxis/ })).toBeVisible();
-    await expect(page.getByText("Adult and child over 12 years: 500 micrograms IM (0.5 mL).", { exact: false })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Adult and child over 12 years: 500 micrograms IM (0.5 mL).", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Before you rely on this" })).toBeVisible();
-    await expect(page.getByText("Resuscitation Council UK").first()).toBeVisible();
+    await expect(page.getByRole("main").getByText("Resuscitation Council UK").first()).toBeVisible();
   });
 });
 

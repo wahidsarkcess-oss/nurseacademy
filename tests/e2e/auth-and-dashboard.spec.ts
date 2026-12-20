@@ -59,14 +59,14 @@ test.describe("sign-in and dashboard", () => {
       await page.getByRole("button", { name: "Add a study task" }).click();
       await page.getByLabel("Task", { exact: true }).fill(title);
       await page.getByRole("button", { name: "Add task" }).click();
-      await expect(page.getByText(title)).toBeVisible();
+      await expect(page.getByRole("main").getByText(title)).toBeVisible();
       // On the phone run, Playwright's tap on this small icon kept landing on the row
       // next to it, so the button is pressed from the keyboard, as a screen reader would.
       const remove = page.getByRole("button", { name: `Delete "${title}"` });
       await remove.focus();
       await page.keyboard.press("Enter");
       await page.getByRole("button", { name: "Delete task" }).click();
-      await expect(page.getByText(title)).toHaveCount(0);
+      await expect(page.getByRole("main").getByText(title)).toHaveCount(0);
     });
 
     test("profile can be updated", async ({ page }, testInfo) => {
