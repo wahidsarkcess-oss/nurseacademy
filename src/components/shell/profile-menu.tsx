@@ -9,7 +9,19 @@ import { SignOutButton } from "@/components/offline/sign-out-button";
 
 const roleLabel = { student: "Student", educator: "Educator", admin: "Administrator" } as const;
 
-export function ProfileMenu({ name, email, role, plan }: { name: string; email: string; role: keyof typeof roleLabel; plan: string }) {
+export function ProfileMenu({
+  name,
+  email,
+  role,
+  plan,
+  freeForEveryone = false,
+}: {
+  name: string;
+  email: string;
+  role: keyof typeof roleLabel;
+  plan: string;
+  freeForEveryone?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -46,15 +58,19 @@ export function ProfileMenu({ name, email, role, plan }: { name: string; email: 
             <p className="truncate text-xs text-slate-500">{email}</p>
             <div className="mt-2 flex gap-1.5">
               <Badge tone="navy">{roleLabel[role]}</Badge>
-              <Badge tone="teal">{plan === "pro" ? "Student Pro" : plan === "institution" ? "Institution" : "Free plan"}</Badge>
+              <Badge tone="teal">
+                {plan === "institution" ? "Institution" : freeForEveryone ? "Everything free" : plan === "pro" ? "Student Pro" : "Free plan"}
+              </Badge>
             </div>
           </div>
           <Link role="menuitem" href="/profile" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
             <UserRound className="size-4" aria-hidden /> Profile and settings
           </Link>
-          <Link role="menuitem" href="/plans" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-            <CreditCard className="size-4" aria-hidden /> Plans
-          </Link>
+          {freeForEveryone ? null : (
+            <Link role="menuitem" href="/plans" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+              <CreditCard className="size-4" aria-hidden /> Plans
+            </Link>
+          )}
           <Link role="menuitem" href="/offline" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
             <CloudOff className="size-4" aria-hidden /> Saved for offline
           </Link>

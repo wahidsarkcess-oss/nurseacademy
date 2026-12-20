@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FreeForEveryoneSwitch } from "@/components/admin/free-for-everyone";
 import { ManualGrantForm, ManualGrantList } from "@/components/admin/manual-grants";
 import { PlanEditor } from "@/components/admin/plan-editor";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,7 @@ import { formatDateTime } from "@/lib/format";
 import { asCurrentUser, requireRole } from "@/server/auth/current-user";
 import { isDemoMode } from "@/server/env";
 import { paymentProvider } from "@/server/payments/config";
-import { listManualGrants, listPaymentsForAdmin, loadPlans } from "@/server/services/billing";
+import { isFreeForEveryone, listManualGrants, listPaymentsForAdmin, loadPlans } from "@/server/services/billing";
 
 export const metadata: Metadata = { title: "Plans and payments" };
 
@@ -17,8 +18,8 @@ const TONE: Record<string, "green" | "amber" | "red" | "slate"> = { verified: "g
 
 export default async function AdminPlansPage() {
   await requireRole("admin");
-  const [plans, payments, grants] = await asCurrentUser(
-    async (sql) => [await loadPlans(sql), await listPaymentsForAdmin(sql), await listManualGrants(sql)] as const,
+  const [plans, payments, grants, free] = await asCurrentUser(
+    async (sql) => [await loadPlans(sql), await listPaymentsForAdmin(sql), await listManualGrants(sql), await isFreeForEveryone(sql)] as const,
   );
   const planName = (id: string) => plans.find((x) => x.plan === id)?.name ?? id;
   const pro = plans.find((x) => x.plan === "pro");
@@ -44,6 +45,15 @@ export default async function AdminPlansPage() {
         </CardBody>
       </Card>
       <div className="space-y-6">
+        <Card>
+          <CardHeader
+            title="Free for everyone"
+            description="Give every signed-in account Student Pro access and stop all selling. Use this for a free launch, for example on a free hosting plan that doesn't allow selling."
+          />
+          <CardBody>
+            <FreeForEveryoneSwitch on={free} />
+          </CardBody>
+        </Card>
         {plans.map((plan) => (
           <Card key={plan.plan}>
             <CardHeader title={plan.name} description={plan.plan === "free" ? "Everyone without a paid plan." : undefined} />

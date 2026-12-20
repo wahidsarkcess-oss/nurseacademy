@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/format";
 import { asCurrentUser, requireUser } from "@/server/auth/current-user";
 import { isDemoMode } from "@/server/env";
 import { manualPaymentInstructions, paymentProvider } from "@/server/payments/config";
-import { billingSummary, loadPlans } from "@/server/services/billing";
+import { billingSummary, isFreeForEveryone, loadPlans } from "@/server/services/billing";
 
 export const metadata: Metadata = { title: "Plans" };
 
@@ -31,7 +31,10 @@ export default async function PlansPage() {
   const user = await requireUser();
   const demo = isDemoMode();
   const provider = paymentProvider();
-  const [plans, summary] = await asCurrentUser(async (sql) => [await loadPlans(sql), await billingSummary(sql, user.id)] as const);
+  const [plans, summary, free] = await asCurrentUser(
+    async (sql) => [await loadPlans(sql), await billingSummary(sql, user.id), await isFreeForEveryone(sql)] as const,
+  );
+  if (free) return <FreeForEveryoneNotice />;
   const demoSub = summary.subscriptions.find((s) => s.status === "demo");
   const manualNote = demo || provider ? null : manualPaymentInstructions();
 
@@ -118,6 +121,22 @@ export default async function PlansPage() {
           </CardBody>
         </Card>
       ) : null}
+    </div>
+  );
+}
+
+function FreeForEveryoneNotice() {
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Plans" description="Everything in NurseAcademy is free right now." />
+      <Card>
+        <CardBody className="space-y-2 text-sm text-slate-700">
+          <p className="flex items-center gap-2 font-medium text-navy-900">
+            <Check className="size-5 text-green-700" aria-hidden /> Every lesson, skill guide, reference table, flashcard collection and practice exam is open to you.
+          </p>
+          <p>There is nothing to buy and no payment is asked for. If that changes, this page will say so first.</p>
+        </CardBody>
+      </Card>
     </div>
   );
 }

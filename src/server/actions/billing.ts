@@ -10,7 +10,16 @@ import { env, isDemoMode } from "@/server/env";
 import { paymentProvider } from "@/server/payments/config";
 import { PaymentError } from "@/server/payments/types";
 import { rateLimit } from "@/server/security/rate-limit";
-import { endDemoPlan, endPlanGivenByHand, grantPlanByHand, startDemoPlan, startPaidCheckout, updatePlan } from "@/server/services/billing";
+import {
+  endDemoPlan,
+  endPlanGivenByHand,
+  grantPlanByHand,
+  isFreeForEveryone,
+  setFreeForEveryone,
+  startDemoPlan,
+  startPaidCheckout,
+  updatePlan,
+} from "@/server/services/billing";
 import { formatDate } from "@/lib/format";
 
 const TOO_MANY = { ok: false as const, error: "Too many requests in a short time. Please wait a moment." };
@@ -46,6 +55,7 @@ export async function startCheckoutAction(plan: unknown): Promise<ActionResult<{
   const user = await requireUser();
   const provider = paymentProvider();
   if (!provider) return { ok: false, error: "Payments are not set up on this site yet." };
+  if (await asCurrentUser(isFreeForEveryone)) return { ok: false, error: "Everything on NurseAcademy is free right now, so there is nothing to buy." };
   const parsed = planChoice.safeParse(plan);
   if (!parsed.success) return { ok: false, error: "That plan can't be bought here." };
   if (!user.emailVerified) return { ok: false, error: "Please verify your email address before paying." };
@@ -120,4 +130,25 @@ export async function endGrantedPlanAction(input: unknown): Promise<ActionResult
     if (err instanceof PaymentError) return { ok: false, error: err.message };
     throw err;
   }
+}
+
+/** Admins only: makes everything free for every signed-in account, or turns that off. */
+export async function setFreeForEveryoneAction(on: unknown): Promise<ActionResult> {
+  const user = await requireRole("admin");
+  if (typeof on !== "boolean") return { ok: false, error: "Choose on or off." };
+  if (!(await rateLimit(`admin:${user.id}`, 120, 600))) return TOO_MANY;
+  try {
+    await asCurrentUser((sql) => setFreeForEveryone(sql, on));
+  } catch (err) {
+    if (err instanceof PaymentError) return { ok: false, error: err.message };
+    throw err;
+  }
+  revalidatePath("/admin/plans");
+  refreshPlans();
+  return {
+    ok: true,
+    message: on
+      ? "Everything is now free for every signed-in account, and nothing can be bought."
+      : "Free for everyone is off. People's own plans apply again.",
+  };
 }

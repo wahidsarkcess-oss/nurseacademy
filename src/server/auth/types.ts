@@ -16,6 +16,8 @@ export type CurrentUser = {
   dailyCardGoal: number;
   notificationPrefs: Record<string, boolean>;
   plan: "free" | "pro" | "institution";
+  /** True while the site gives everyone Student Pro access and sells nothing. */
+  freeForEveryone: boolean;
 };
 
 /** Identity from the session before the profile is loaded. */

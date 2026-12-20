@@ -18,6 +18,7 @@ Work through this in order. Each item that opens an account, costs money or goes
 ## Features
 - [ ] AI tutor: either `AI_PROVIDER` and `AI_API_KEY` set and a test question answered, or left off (the tutor then shows its labelled sample mode).
 - [ ] Reminders: `CRON_SECRET` set and the cron job runs once a day ([deployment](deployment.md#3-daily-reminders)).
+- [ ] Free launch on a free hosting plan: **Free for everyone** switched on in Administration > Plans and payments, and no payments taken ([free launch guide](free-launch.md)).
 - [ ] Payments: either left off (optionally with `MANUAL_PAYMENT_INSTRUCTIONS` set and plans given by hand), or Paystack tested end to end with test keys, a price set, then switched to live keys ([deployment](deployment.md#4-payments-paystack)).
 - [ ] Offline: on a phone, install the app from the browser, save a lesson and a deck, switch to airplane mode, read the lesson, review some cards, mark the lesson complete, reconnect, and check that Progress shows the work.
 

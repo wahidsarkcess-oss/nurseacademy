@@ -222,6 +222,27 @@ export async function updatePlan(
   if (rows.length === 0) throw new PaymentError("not_found", "Only administrators can change plans.");
 }
 
+// --- Free for everyone ----------------------------------------------------------
+
+/** True while every signed-in account gets Student Pro access and nothing can be bought. */
+export async function isFreeForEveryone(sql: Sql): Promise<boolean> {
+  const [row] = await sql.query<{ on: boolean }>("select public.free_for_everyone() as on");
+  return row?.on === true;
+}
+
+/** Admins only (the database checks): switches free for everyone on or off. Audited. */
+export async function setFreeForEveryone(sql: Sql, on: boolean): Promise<boolean> {
+  try {
+    const [row] = await sql.query<{ on: boolean }>("select public.admin_set_free_for_everyone($1) as on", [on]);
+    return row.on;
+  } catch (err) {
+    if (err instanceof Error && /Only administrators/.test(err.message)) {
+      throw new PaymentError("not_found", "Only administrators can change this setting.");
+    }
+    throw err;
+  }
+}
+
 export type AdminPaymentRow = PaymentView & { email: string | null; provider: string };
 
 export async function listPaymentsForAdmin(sql: Sql): Promise<AdminPaymentRow[]> {

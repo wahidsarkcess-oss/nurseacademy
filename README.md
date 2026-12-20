@@ -18,6 +18,7 @@ The platform is being built in phases. Only what is listed as done is implemente
 | 6 | Admin content system, educator tools, notifications and announcements | **Done** |
 | 7 | Offline mode (installable app), plans with demo mode and Paystack checkout, daily reminders, security hardening, full documentation | **Done** (Paystack is built from its documentation and tested with simulated responses, not yet against a live account) |
 | + | Plans given by hand by administrators, for payments taken outside the app (for example mobile money) | **Done** |
+| + | Free for everyone: one administrator switch gives every account Student Pro access and stops all selling, plus a free launch guide | **Done** |
 
 ### What Phase 1 includes
 
@@ -173,6 +174,7 @@ The service worker (`public/sw.js`) only stores the app's own static files and t
 - **Demo mode:** start or end a demo Student Pro or Institution plan. It is labelled as a demo and nothing is paid.
 - **Production:** with `PAYMENT_PROVIDER=paystack` and keys set, Student Pro can be bought through Paystack. The plan turns on only after the server confirms the payment with Paystack, whether the person returns to the site or Paystack's signed webhook arrives first. Without a provider, the page says payments aren't set up and nothing can be bought. See [docs/deployment.md](docs/deployment.md#4-payments-paystack).
 - **Administration > Plans and payments:** set prices (in cedis), how long a payment lasts and what each plan includes, and see recent payments.
+- **Free for everyone:** under **Administration > Plans and payments**, an administrator can make everything free. Every signed-in account then gets Student Pro access (institution accounts keep their extra tools), the Plans page says everything is free, the Plans link leaves the menu, and checkout refuses. The database decides this, so the access rules stay in one place, and each switch is written to the audit log. Use it for a free launch: see [docs/free-launch.md](docs/free-launch.md).
 - **Plans given by hand:** while online payments aren't set up (for example before you have a Paystack account), people can pay you another way, such as mobile money, and an administrator gives them the plan under **Administration > Plans and payments > Give a plan by hand**. Enter the account's email, the plan, the number of days and a note such as the MoMo reference. Extra days are added after any time the person already has, and a plan given by hand can be ended early. Only administrators can do this (the database checks it, not just the page), each grant and ending is written to the audit log with its note, and nothing is recorded as a payment. Set `MANUAL_PAYMENT_INSTRUCTIONS` to tell people on the Plans page how to pay you; see [docs/deployment.md](docs/deployment.md#4-payments-paystack).
 
 ## Reminders
@@ -224,6 +226,7 @@ scripts/               seeding and migration checks
 
 ## Deployment, security and launch
 
+- [docs/free-launch.md](docs/free-launch.md): putting NurseAcademy online for free, with everything free for students (Vercel Hobby and Supabase Free).
 - [docs/deployment.md](docs/deployment.md): Supabase, hosting, daily reminders, Paystack, backups and recovery, updating.
 - [docs/security.md](docs/security.md): how data is protected, and security checklists for before and after launch.
 - [docs/launch-checklist.md](docs/launch-checklist.md): everything to do before going live, in order.

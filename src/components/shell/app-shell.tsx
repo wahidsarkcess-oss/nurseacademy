@@ -42,7 +42,7 @@ export function AppShell({ user, unread, demo, children }: { user: CurrentUser; 
                   <span className="absolute right-1 top-1 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-4 text-white">{unread > 9 ? "9+" : unread}</span>
                 ) : null}
               </Link>
-              <ProfileMenu name={user.fullName} email={user.email} role={user.role} plan={user.plan} />
+              <ProfileMenu name={user.fullName} email={user.email} role={user.role} plan={user.plan} freeForEveryone={user.freeForEveryone} />
             </div>
           </header>
           <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:pb-10">

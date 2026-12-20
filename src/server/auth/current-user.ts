@@ -42,6 +42,7 @@ type ProfileRow = {
   daily_card_goal: number;
   notification_prefs: Record<string, boolean>;
   plan: CurrentUser["plan"];
+  free_for_everyone: boolean;
 };
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -50,7 +51,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const rows = await asUser({ id: identity.id, email: identity.email }, (sql) =>
     sql.query<ProfileRow>(
       `select full_name, role, is_active, is_demo, programme_id, academic_level_id, institution_name, bio,
-              daily_goal_minutes, daily_card_goal, notification_prefs, public.current_plan()::text as plan
+              daily_goal_minutes, daily_card_goal, notification_prefs, public.current_plan()::text as plan,
+              public.free_for_everyone() as free_for_everyone
        from public.profiles where id = $1`,
       [identity.id],
     ),
@@ -72,6 +74,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     dailyCardGoal: p.daily_card_goal,
     notificationPrefs: p.notification_prefs,
     plan: p.plan,
+    freeForEveryone: p.free_for_everyone === true,
   };
 });
 
