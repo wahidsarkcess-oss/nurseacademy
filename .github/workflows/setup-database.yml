@@ -29,7 +29,23 @@ jobs:
             echo "::error::Save the Supabase connection string as the SUPABASE_DB_URL repository secret first."
             exit 1
           fi
-          psql "$DB_URL" -tAc "select 'Connected to the database.'"
+          # Tidy spaces, line breaks and quotes that phones often add when pasting.
+          clean=$(printf '%s' "$DB_URL" | tr -d '\r\n' | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')
+          echo "::add-mask::$clean"
+          # Plain checks only: nothing secret is printed.
+          case "$clean" in
+            postgresql://*|postgres://*) echo "Starts like a connection string: yes" ;;
+            *) echo "::error::The secret doesn't start with postgresql:// . Copy the whole Session pooler string from Supabase's Connect button." ; exit 1 ;;
+          esac
+          case "$clean" in
+            *YOUR-PASSWORD*|*YOUR_PASSWORD*) echo "::error::The secret still contains [YOUR-PASSWORD]. Put your database password in its place." ; exit 1 ;;
+          esac
+          case "$clean" in
+            *pooler.supabase.com*) echo "Uses the Supabase pooler: yes" ;;
+            *) echo "::warning::The address isn't a pooler address. GitHub can't reach Supabase's direct address, so use the Session pooler string." ;;
+          esac
+          echo "DB_URL=$clean" >> "$GITHUB_ENV"
+          psql "$clean" -tAc "select 'Connected to the database.'"
       - name: Create the tables and access rules
         run: |
           if [ "$(psql "$DB_URL" -tAc "select to_regclass('public.profiles') is not null")" = "t" ]; then
