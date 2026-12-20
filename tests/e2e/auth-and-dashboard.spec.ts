@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { STUDENT_STATE } from "./sessions";
 
 test.describe("sign-in and dashboard", () => {
   test("protected pages send visitors to sign in", async ({ page }) => {
@@ -28,7 +29,8 @@ test.describe("sign-in and dashboard", () => {
     await page.getByLabel("Email address").fill("student.demo@example.com");
     await page.getByLabel("Password").fill("not-the-password1");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("do not match");
+    // Next.js also renders an empty route announcer with role="alert".
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("do not match");
   });
 
   test("register, verify by the demo link and reach the dashboard", async ({ page }) => {
@@ -47,25 +49,26 @@ test.describe("sign-in and dashboard", () => {
     await expect(page.getByText("You are not enrolled in any subjects yet")).toBeVisible();
   });
 
-  test("study tasks can be added, completed and deleted", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Sign in as demo student/ }).click();
-    await page.getByRole("button", { name: "Add a study task" }).click();
-    await page.getByLabel("Task", { exact: true }).fill("Revise the cardiac cycle (e2e)");
-    await page.getByRole("button", { name: "Add task" }).click();
-    await expect(page.getByText("Revise the cardiac cycle (e2e)")).toBeVisible();
-    await page.getByRole("button", { name: 'Delete "Revise the cardiac cycle (e2e)"' }).click();
-    await page.getByRole("button", { name: "Delete task" }).click();
-    await expect(page.getByText("Revise the cardiac cycle (e2e)")).toHaveCount(0);
-  });
+  test.describe("signed in as the demo student", () => {
+    test.use({ storageState: STUDENT_STATE });
 
-  test("profile can be updated", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Sign in as demo student/ }).click();
-    await page.goto("/profile");
-    await page.getByLabel("Institution").fill("E2E College of Nursing");
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await expect(page.getByText("Profile saved.")).toBeVisible();
+    test("study tasks can be added, completed and deleted", async ({ page }) => {
+      await page.goto("/dashboard");
+      await page.getByRole("button", { name: "Add a study task" }).click();
+      await page.getByLabel("Task", { exact: true }).fill("Revise the cardiac cycle (e2e)");
+      await page.getByRole("button", { name: "Add task" }).click();
+      await expect(page.getByText("Revise the cardiac cycle (e2e)")).toBeVisible();
+      await page.getByRole("button", { name: 'Delete "Revise the cardiac cycle (e2e)"' }).click();
+      await page.getByRole("button", { name: "Delete task" }).click();
+      await expect(page.getByText("Revise the cardiac cycle (e2e)")).toHaveCount(0);
+    });
+
+    test("profile can be updated", async ({ page }) => {
+      await page.goto("/profile");
+      await page.getByLabel("Institution").fill("E2E College of Nursing");
+      await page.getByRole("button", { name: "Save profile" }).click();
+      await expect(page.getByText("Profile saved.")).toBeVisible();
+    });
   });
 
   test("forgot password shows the demo reset link and the reset works", async ({ page }) => {

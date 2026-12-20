@@ -46,3 +46,8 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 next-env.d.ts
+
+# browser test sessions
+/tests/e2e/.auth/
+/playwright-report/
+/test-results/

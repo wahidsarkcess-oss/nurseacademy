@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
+import { ADMIN_STATE, STUDENT_STATE } from "./sessions";
 
 /**
  * Browser tests for free for everyone (phase B), the offline calculators and
@@ -6,27 +7,27 @@ import { expect, test, type Page } from "@playwright/test";
  * runs on the desktop and phone projects in playwright.config.ts.
  */
 
-async function signInAs(page: Page, who: "student" | "administrator") {
-  await page.goto("/login");
-  await page.getByRole("button", { name: new RegExp(`Sign in as demo ${who}`) }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
-}
-
-async function setFreeForEveryone(page: Page, on: boolean) {
-  await signInAs(page, "administrator");
-  await page.goto("/admin/plans");
-  const turnOn = page.getByRole("button", { name: "Make everything free" });
-  const turnOff = page.getByRole("button", { name: "Turn off free for everyone" });
-  if (on && (await turnOn.isVisible())) {
-    await turnOn.click();
-    await page.getByRole("dialog").getByRole("button", { name: "Make everything free" }).click();
-    await expect(page.getByText("On: everything is free")).toBeVisible();
-  } else if (!on && (await turnOff.isVisible())) {
-    await turnOff.click();
-    await page.getByRole("dialog").getByRole("button", { name: "Turn it off" }).click();
-    await expect(page.getByText("Off: plans apply")).toBeVisible();
+/** Turns the switch on or off as the demo administrator, in a separate browser context. */
+async function setFreeForEveryone(browser: Browser, on: boolean) {
+  const context = await browser.newContext({ storageState: ADMIN_STATE });
+  const page = await context.newPage();
+  try {
+    await page.goto("/admin/plans");
+    const turnOn = page.getByRole("button", { name: "Make everything free" });
+    const turnOff = page.getByRole("button", { name: "Turn off free for everyone" });
+    await expect(turnOn.or(turnOff)).toBeVisible();
+    if (on && (await turnOn.isVisible())) {
+      await turnOn.click();
+      await page.getByRole("dialog").getByRole("button", { name: "Make everything free" }).click();
+      await expect(page.getByText("On: everything is free")).toBeVisible();
+    } else if (!on && (await turnOff.isVisible())) {
+      await turnOff.click();
+      await page.getByRole("dialog").getByRole("button", { name: "Turn it off" }).click();
+      await expect(page.getByText("Off: plans apply")).toBeVisible();
+    }
+  } finally {
+    await context.close();
   }
-  await page.context().clearCookies();
 }
 
 test.describe("offline calculators", () => {
@@ -58,8 +59,9 @@ test.describe("offline calculators", () => {
 });
 
 test.describe("reference tables offline", () => {
+  test.use({ storageState: STUDENT_STATE });
+
   test("a free table offers saving for offline use", async ({ page }) => {
-    await signInAs(page, "student");
     await page.goto("/references/adult-vital-signs");
     await expect(page.getByRole("heading", { name: "Adult vital signs at rest" })).toBeVisible();
     const save = page.getByRole("button", { name: "Save table for offline" });
@@ -73,8 +75,9 @@ test.describe("reference tables offline", () => {
 });
 
 test.describe("protocol lessons", () => {
+  test.use({ storageState: STUDENT_STATE });
+
   test("the anaphylaxis lesson gives the adrenaline dose and cites its sources", async ({ page }) => {
-    await signInAs(page, "student");
     await page.goto("/learn/emergency-nursing/anaphylaxis-emergency-treatment");
     await expect(page.getByRole("heading", { level: 1, name: /Anaphylaxis/ })).toBeVisible();
     await expect(page.getByText("Adult and child over 12 years: 500 micrograms IM (0.5 mL).", { exact: false })).toBeVisible();
@@ -86,20 +89,19 @@ test.describe("protocol lessons", () => {
 test.describe("free for everyone", () => {
   // The demo database is shared by every test, so this switch is turned off again at the end.
   test.describe.configure({ mode: "serial" });
+  test.use({ storageState: STUDENT_STATE });
 
-  test("an administrator makes everything free, and students see it", async ({ page }) => {
-    await setFreeForEveryone(page, true);
+  test("an administrator makes everything free, and students see it", async ({ page, browser }) => {
+    await setFreeForEveryone(browser, true);
     try {
-      await signInAs(page, "student");
-      await page.goto("/plans");
+        await page.goto("/plans");
       await expect(page.getByText("Everything in NurseAcademy is free right now.")).toBeVisible();
       await expect(page.getByRole("button", { name: /Get Student Pro|Try Student Pro/ })).toHaveCount(0);
       await page.getByRole("button", { name: /Account menu/ }).click();
       await expect(page.getByText("Everything free")).toBeVisible();
       await expect(page.getByRole("menuitem", { name: "Plans" })).toHaveCount(0);
     } finally {
-      await page.context().clearCookies();
-      await setFreeForEveryone(page, false);
+      await setFreeForEveryone(browser, false);
     }
   });
 });
