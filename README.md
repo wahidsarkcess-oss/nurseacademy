@@ -210,6 +210,8 @@ scripts/check-migrations-postgres.sh   # applies migrations and sample content t
 
 GitHub Actions (`.github/workflows/ci.yml`) runs type checks, lint, unit tests, the build, Playwright on desktop and mobile viewports, and the database tests on PostgreSQL 16.
 
+The browser tests in `tests/e2e/` cover sign-in, the dashboard, the offline calculators, saving a reference table for offline use, a protocol lesson and the free for everyone switch, each on a desktop and a phone-sized screen (24 tests in all).
+
 ## Project layout
 
 ```
