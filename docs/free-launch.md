@@ -24,7 +24,7 @@ These cost money, so leave them off for a free launch:
 ## 1. Create the Supabase project
 
 1. Sign up at Supabase and create a project on the Free plan. Choose a strong database password and keep it somewhere safe. Pick the region closest to your students; for Ghana, a European region such as London is usually the closest.
-2. Apply the migrations in `supabase/migrations/` in name order: either paste each file into **SQL Editor** and run it, or use the Supabase CLI (`supabase link`, then `supabase db push`). Do **not** run `db/shim/supabase-shim.sql`; it only imitates Supabase for the demo and tests.
+2. Apply the migrations in `supabase/migrations/` in name order. **From a phone:** in Supabase, tap **Connect** and copy the **Session pooler** connection string (with your password in it), save it in GitHub under the repository's **Settings > Secrets and variables > Actions** as `SUPABASE_DB_URL`, then run **Actions > Set up database > Run workflow**. That applies the migrations and loads the sample content, so you can skip step 3. **From a computer:** either paste each file into **SQL Editor** and run it, or use the Supabase CLI (`supabase link`, then `supabase db push`). Do **not** run `db/shim/supabase-shim.sql`; it only imitates Supabase for the demo and tests.
 3. Optionally load the labelled sample content, from your own computer:
    ```bash
    DATABASE_URL="postgresql://postgres.<ref>:<password>@<host>:6543/postgres" npx tsx scripts/seed-sample-content.ts --yes

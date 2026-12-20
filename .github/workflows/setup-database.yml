@@ -1,0 +1,45 @@
+name: Set up database
+
+# Run by hand from the Actions tab once the Supabase project exists and the
+# SUPABASE_DB_URL secret is saved. It creates the tables and access rules,
+# then loads the labelled sample lessons. Running it again is safe: tables
+# that already exist are left alone, and the sample content is only topped up.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the database address is saved
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Save the Supabase connection string as the SUPABASE_DB_URL repository secret first."
+            exit 1
+          fi
+          psql "$DB_URL" -tAc "select 'Connected to the database.'"
+      - name: Create the tables and access rules
+        run: |
+          if [ "$(psql "$DB_URL" -tAc "select to_regclass('public.profiles') is not null")" = "t" ]; then
+            echo "The tables already exist, so nothing was changed."
+          else
+            for f in supabase/migrations/*.sql; do
+              echo "Applying $f"
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -q -1 -f "$f"
+            done
+          fi
+      - run: npm ci
+      - name: Load the labelled sample lessons
+        run: DATABASE_URL="$DB_URL" npx tsx scripts/seed-sample-content.ts --yes
