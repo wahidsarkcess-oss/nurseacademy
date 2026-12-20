@@ -18,6 +18,8 @@ The platform is being built in phases. Only what is listed as done is implemente
 | 6 | Admin content system, educator tools, notifications and announcements | **Done** |
 | 7 | Offline mode (installable app), plans with demo mode and Paystack checkout, daily reminders, security hardening, full documentation | **Done** (Paystack is built from its documentation and tested with simulated responses, not yet against a live account) |
 | + | Plans given by hand by administrators, for payments taken outside the app (for example mobile money) | **Done** |
+| + | Offline calculators without signing in, reference tables saved for offline, and a drug infusion rate calculator | **Done** |
+| + | Protocol revision lessons, questions and flashcards with cited sources | **Done** (not yet checked by a qualified reviewer) |
 | + | Free for everyone: one administrator switch gives every account Student Pro access and stops all selling, plus a free launch guide | **Done** |
 
 ### What Phase 1 includes
@@ -60,7 +62,8 @@ So that a missed setting can never turn a live site into the demo, the app refus
 - `/search` searches subject names, lesson titles and the full text of lessons the reader is allowed to open. Text of locked lessons is never searched for people who cannot open them.
 - Lesson HTML is cleaned with an allow-list (`src/server/content/sanitize.ts`) when it is seeded and again when it is shown, so content cannot run scripts.
 - Free lessons are open to everyone. Other lessons need Student Pro; the database rules decide this, so locked lesson text is never sent to the browser. Student Pro comes from a paid plan (or a demo plan in demo mode); see [Plans and payments](#plans-and-payments).
-- Every subject has at least one sample lesson (33 lessons in all). All are labelled as sample material and are not an official Ghana NMC syllabus.
+- Every subject has at least one sample lesson (41 lessons in all). All are labelled as sample material and are not an official Ghana NMC syllabus.
+- Eight of them are protocol revision lessons for topics the licensing examination tests: anaphylaxis and intramuscular adrenaline, burns (cooling, rule of nines, Parkland formula), magnesium sulfate for eclampsia, postpartum haemorrhage (oxytocin, tranexamic acid, the WHO first-response bundle), malaria treatment in Ghana, ORS and zinc, Ghana's immunisation schedule, and the Glasgow Coma Scale (`src/content/sample/lessons-protocols.ts`). Unlike the other lessons these give doses. Each cites its sources (WHO, Ghana Ministry of Health and Ghana Health Service, Resuscitation Council UK, NICE and others) with links, says where sources disagree, and says where a Ghana source could not be checked; all were read on 20 December 2026 and need a qualified reviewer's check before they are called reviewed.
 
 ## Production setup (Supabase)
 
@@ -89,7 +92,7 @@ So that a missed setting can never turn a live site into the demo, the app refus
 - Question types: single best answer, multiple select, true or false, short answer and clinical scenario.
 - `/exams/attempts/[id]` is the exam player while an attempt is open: answers save as you go, questions can be flagged, a navigator shows what is answered, and a timed exam counts down and is submitted automatically at zero. After submission the same page shows the score, the practice pass mark, time taken, scores by topic, and every question with your answer, the correct answer and the explanation. You can filter to wrong or flagged questions, save a question to your workspace, or send it to the AI tutor.
 - **Answer keys never reach the browser before submission.** Keys live in a staff-only table. Questions are chosen, shuffled, timed and marked inside database functions (`supabase/migrations/20261213000003_practice_exams.sql`); the time limit is enforced there too, so answers sent after time is up are refused. Keys are returned only for submitted attempts.
-- The 125 shipped questions and 6 exams are **practice questions written for NurseAcademy**, labelled as such on every page. They are not official examination papers or past questions. Free-plan students get questions in the free subjects; Student Pro opens the rest.
+- The 147 shipped questions (22 of them on the protocol topics above) and 6 exams are **practice questions written for NurseAcademy**, labelled as such on every page. They are not official examination papers or past questions. Free-plan students get questions in the free subjects; Student Pro opens the rest.
 
 ## AI tutor
 
@@ -125,7 +128,7 @@ So that a missed setting can never turn a live site into the demo, the app refus
 
 ## Flashcards
 
-- `/flashcards` lists 10 sample decks (six free, four Pro) and your own decks, with search, a filter for decks with cards due, and your due, known and recent review counts. Pro decks show their title and size only to free accounts; their cards are not sent and cannot be studied or rated.
+- `/flashcards` lists 11 sample decks (seven free, four Pro, including a free protocol essentials deck) and your own decks, with search, a filter for decks with cards due, and your due, known and recent review counts. Pro decks show their title and size only to free accounts; their cards are not sent and cannot be studied or rated.
 - Study sessions use the SM-2 spaced repetition method: rate each card Again, Hard, Good or Easy (keys 1 to 4, Space to show the answer). Cards you miss come back later in the same session. Each card is scheduled from your own rating history; a card counts as known once it is scheduled three weeks or more ahead. Each session takes due cards first, then up to 20 new ones.
 - You can make private decks (up to 100, with up to 500 cards each), add cards one at a time or paste a list (`front | back`, a tab, or `front :: back` on each line), edit and delete cards, and reset your progress on any deck. Nobody else, educators included, can see your own decks or your review history.
 - The time you spend on each card (up to two minutes per card) counts towards your study time.

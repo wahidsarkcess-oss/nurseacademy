@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sampleDecks } from "@/content/sample/flashcards";
 import { seedId } from "@/server/db/ids";
 import type { Driver } from "@/server/db/types";
 import {
@@ -90,6 +91,6 @@ describe("people and roles", () => {
     expect(o.people.admin).toBeGreaterThanOrEqual(1);
     expect(o.people.student).toBeGreaterThanOrEqual(1);
     expect(o.content.find((c) => c.kind === "subjects")!.published).toBe(30);
-    expect(o.content.find((c) => c.kind === "flashcard_decks")!.published).toBe(10);
+    expect(o.content.find((c) => c.kind === "flashcard_decks")!.published).toBe(sampleDecks.length);
   });
 });
