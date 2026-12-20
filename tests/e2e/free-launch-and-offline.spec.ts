@@ -95,7 +95,7 @@ test.describe("free for everyone", () => {
     await setFreeForEveryone(browser, true);
     try {
         await page.goto("/plans");
-      await expect(page.getByText("Everything in NurseAcademy is free right now.")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Everything in NurseAcademy is free right now.")).toBeVisible();
       await expect(page.getByRole("button", { name: /Get Student Pro|Try Student Pro/ })).toHaveCount(0);
       await page.getByRole("button", { name: /Account menu/ }).click();
       await expect(page.getByText("Everything free")).toBeVisible();

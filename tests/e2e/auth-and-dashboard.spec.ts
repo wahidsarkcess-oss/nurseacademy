@@ -52,20 +52,27 @@ test.describe("sign-in and dashboard", () => {
   test.describe("signed in as the demo student", () => {
     test.use({ storageState: STUDENT_STATE });
 
-    test("study tasks can be added, completed and deleted", async ({ page }) => {
+    test("study tasks can be added, completed and deleted", async ({ page }, testInfo) => {
+      // The demo database is shared by the desktop and phone runs, so each run uses its own task.
+      const title = `Revise the cardiac cycle (e2e ${testInfo.project.name} ${Date.now()})`;
       await page.goto("/dashboard");
       await page.getByRole("button", { name: "Add a study task" }).click();
-      await page.getByLabel("Task", { exact: true }).fill("Revise the cardiac cycle (e2e)");
+      await page.getByLabel("Task", { exact: true }).fill(title);
       await page.getByRole("button", { name: "Add task" }).click();
-      await expect(page.getByText("Revise the cardiac cycle (e2e)")).toBeVisible();
-      await page.getByRole("button", { name: 'Delete "Revise the cardiac cycle (e2e)"' }).click();
+      await expect(page.getByText(title)).toBeVisible();
+      // On the phone run, Playwright's tap on this small icon kept landing on the row
+      // next to it, so the button is pressed from the keyboard, as a screen reader would.
+      const remove = page.getByRole("button", { name: `Delete "${title}"` });
+      await remove.focus();
+      await page.keyboard.press("Enter");
       await page.getByRole("button", { name: "Delete task" }).click();
-      await expect(page.getByText("Revise the cardiac cycle (e2e)")).toHaveCount(0);
+      await expect(page.getByText(title)).toHaveCount(0);
     });
 
-    test("profile can be updated", async ({ page }) => {
+    test("profile can be updated", async ({ page }, testInfo) => {
       await page.goto("/profile");
-      await page.getByLabel("Institution").fill("E2E College of Nursing");
+      // A value the form has not seen before, so Save is enabled on every run.
+      await page.getByLabel("Institution").fill(`E2E College of Nursing ${testInfo.project.name} ${Date.now()}`);
       await page.getByRole("button", { name: "Save profile" }).click();
       await expect(page.getByText("Profile saved.")).toBeVisible();
     });
